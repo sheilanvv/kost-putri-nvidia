@@ -31,21 +31,20 @@
         <i data-lucide="clock" class="w-8 h-8 shrink-0"></i>
         <div>
             <p class="text-xl font-bold">Status Booking: Menunggu Verifikasi Admin</p>
-            <p class="text-base">Pengajuan booking kamar <strong>{{ $bookingUser->kategori_kamar }}</strong> atas nama <strong>{{ $bookingUser->nama }}</strong> sedang diperiksa oleh Admin. Kode unik ID Penyewa akan muncul di sini setelah di-ACC.</p>
+            <p class="text-base">Pengajuan booking kamar <strong>{{ $bookingUser->kategori_kamar }}</strong> atas nama <strong>{{ $bookingUser->nama }}</strong> sedang diperiksa oleh Admin.</p>
         </div>
     </div>
-    @elseif($bookingUser->status === 'Berhasil' && isset($userPenyewa) && $userPenyewa->kode_penyewa)
+    @elseif($bookingUser->status === 'Berhasil')
     <div class="mb-8 p-6 rounded-2xl bg-marun text-krem shadow-lg border-2 border-marun flex flex-col md:flex-row items-center justify-between gap-4">
         <div>
             <p class="text-2xl font-semibold">Selamat! Booking Anda Telah Di-ACC Admin</p>
             <p class="text-base opacity-90 mt-1">
-                Halo <strong>{{ $userPenyewa->name }}</strong> ({{ $userPenyewa->nomor_kamar }}), gunakan <strong>Kode Unik ID Penyewa</strong> berikut untuk login di halaman Pengaduan:
+                Halo <strong>{{ $bookingUser->nama }}</strong>{{ isset($userPenyewa) && $userPenyewa->nomor_kamar ? ' (' . $userPenyewa->nomor_kamar . ')' : '' }}, pengajuan sewa kamar Anda telah disetujui. Silakan masuk ke akun Anda untuk mengakses Dashboard Penyewa.
             </p>
         </div>
-        <div class="bg-krem text-marun px-6 py-3 rounded-xl text-center shrink-0">
-            <span class="block text-xs uppercase tracking-widest font-sans font-semibold">Kode Unik Anda</span>
-            <span class="font-sans font-extrabold text-3xl tracking-wider">{{ $userPenyewa->kode_penyewa }}</span>
-        </div>
+        <a href="{{ route('login') }}" class="bg-krem text-marun px-6 py-2.5 rounded-xl font-semibold text-base hover:opacity-90 transition shrink-0">
+            Masuk ke Dashboard &rarr;
+        </a>
     </div>
     @elseif($bookingUser->status === 'Gagal')
     <div class="mb-8 p-6 rounded-2xl bg-[#E52B2B] text-white shadow-md border-2 border-marun flex items-center gap-4">

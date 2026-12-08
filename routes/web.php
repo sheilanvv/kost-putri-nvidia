@@ -57,3 +57,10 @@ Route::get('/pengaduan/reset', function () {
 Route::get('/penyewa/dashboard', [KostController::class, 'penyewaDashboard'])->name('penyewa.dashboard');
 Route::get('/penyewa/tagihan', [KostController::class, 'penyewaTagihan'])->name('penyewa.tagihan');
 Route::post('/penyewa/tagihan/{id}/bayar', [KostController::class, 'bayarTagihanMidtrans'])->name('penyewa.tagihan.bayar');
+
+// Halaman Petugas
+Route::get('/petugas/dashboard', [KostController::class, 'petugasDashboard'])->name('petugas.dashboard');
+Route::get('/petugas/verifikasi/{id?}', [KostController::class, 'petugasVerifikasi'])->name('petugas.verifikasi');
+Route::post('/petugas/verifikasi/{id}', [KostController::class, 'petugasUpdateVerifikasi'])->name('petugas.verifikasi.update');
+Route::get('/petugas/riwayat', [KostController::class, 'petugasRiwayat'])->name('petugas.riwayat');
+Route::post('/petugas/riwayat/{id}/status', [KostController::class, 'petugasUpdateStatusCepat'])->name('petugas.riwayat.status');

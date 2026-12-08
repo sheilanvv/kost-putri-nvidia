@@ -3,7 +3,7 @@
 
 @section('navbar')
     @include('components.navbar-dashboard', [
-        'title' => 'Selamat datang Penyewa',
+        'title' => 'Selamat datang ' . ($user->name ?? session('user_name', 'Penyewa')),
         'menus' => [
             ['label' => 'Form Pengaduan', 'url' => route('pengaduan.cek')],
             ['label' => 'Riwayat Pengaduan', 'url' => route('pengaduan.cek', ['tab' => 'update'])],
@@ -16,28 +16,6 @@
 
 @section('content')
 <div class="max-w-7xl mx-auto px-6 py-4">
-
-    {{-- Banner Pemberitahuan Di-ACC Admin & Kode Unik ID Penyewa --}}
-    @if(isset($user) && $user->kode_penyewa)
-        <div class="mb-6 p-6 rounded-2xl bg-marun text-krem shadow-lg border-2 border-marun flex flex-col md:flex-row items-center justify-between gap-4">
-            <div class="flex items-start gap-4">
-                <div class="w-12 h-12 rounded-full bg-krem text-marun flex items-center justify-center shrink-0 mt-0.5">
-                    <i data-lucide="check-circle-2" class="w-7 h-7"></i>
-                </div>
-                <div>
-                    <p class="text-2xl font-semibold">Selamat! Pengajuan Sewa Kamar Anda Telah Di-ACC Admin</p>
-                    <p class="text-base opacity-90 mt-1">
-                        Halo <strong>{{ $user->name }}</strong> ({{ $user->nomor_kamar ?? 'Kamar 1' }}), akun Anda sudah aktif sebagai Penyewa. Gunakan <strong>Kode Unik ID Penyewa</strong> di samping untuk login ke menu <strong>Form Pengaduan</strong> jika ada kerusakan fasilitas.
-                    </p>
-                </div>
-            </div>
-            <div class="bg-krem text-marun px-6 py-3 rounded-xl text-center shrink-0 border border-marun">
-                <span class="block text-xs uppercase tracking-widest font-sans font-semibold">Kode Unik ID Penyewa</span>
-                <span class="font-sans font-extrabold text-3xl tracking-wider select-all">{{ $user->kode_penyewa }}</span>
-            </div>
-        </div>
-    @endif
-
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <!-- Kolom Kiri (7 Kolom): 3 Kartu Ringkasan, Pengaduan Terbaru & Tagihan Sewa -->
         <div class="lg:col-span-7 space-y-6">

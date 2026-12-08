@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 
 class KostController extends Controller
 {
@@ -65,11 +66,24 @@ class KostController extends Controller
     // HALAMAN ADMIN: VERIFIKASI BOOKING (ACC / TOLAK)
     // ==========================================
 
-    public function adminBooking()
+    public function adminBooking(Request $request)
     {
-        $bookings = DB::table('bookings')
-            ->orderByDesc('id')
-            ->get();
+        $query = DB::table('bookings')->orderByDesc('id');
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                    ->orWhere('no_hp', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status') && $request->status !== 'Semua Status') {
+            $query->where('status', $request->status);
+        }
+
+        $bookings = $query->get();
 
         return view('admin.booking', compact('bookings'));
     }
@@ -87,32 +101,27 @@ class KostController extends Controller
             'updated_at' => now(),
         ]);
 
-        // 2. Generate Kode Unik ID Penyewa & Nomor Kamar
-        $kodeUnik = 'PNY-' . rand(1000, 9999);
+        // 2. Aktifkan role Penyewa & Nomor Kamar
         $nomorKamar = 'Kamar ' . rand(1, 15);
         $email = strtolower(trim($booking->email));
 
         $existingUser = DB::table('users')->where('email', $email)->first();
 
         if ($existingUser) {
-            $kodeFinal = $existingUser->kode_penyewa ?? $kodeUnik;
             $kamarFinal = $existingUser->nomor_kamar ?? $nomorKamar;
 
             DB::table('users')->where('id', $existingUser->id)->update([
                 'name' => $booking->nama,
                 'no_hp' => $booking->no_hp,
                 'role' => 'Penyewa',
-                'kode_penyewa' => $kodeFinal,
                 'nomor_kamar' => $kamarFinal,
                 'updated_at' => now(),
             ]);
             $userId = $existingUser->id;
         } else {
-            $kodeFinal = $kodeUnik;
             $kamarFinal = $nomorKamar;
 
             $userId = DB::table('users')->insertGetId([
-                'kode_penyewa' => $kodeFinal,
                 'name' => $booking->nama,
                 'username' => explode('@', $email)[0] . rand(10, 99),
                 'email' => $email,
@@ -136,7 +145,7 @@ class KostController extends Controller
             'created_at' => now(),
         ]);
 
-        return back()->with('success', "Booking atas nama {$booking->nama} berhasil di-ACC! Kode unik ({$kodeFinal}) telah aktif.");
+        return back()->with('success', "Booking atas nama {$booking->nama} berhasil di-ACC! Akun penyewa ({$kamarFinal}) telah aktif.");
     }
 
     public function rejectBooking($id)
@@ -154,14 +163,21 @@ class KostController extends Controller
     }
 
     // ==========================================
-    // PENGADUAN & VERIFIKASI KODE UNIK PENYEWA
+    // PENGADUAN FASILITAS (LANGSUNG VIA AKUN PENYEWA)
     // ==========================================
 
     public function pengaduanIndex()
     {
+        if (!session('user_id')) {
+            return redirect()->route('login')->withErrors(['email' => 'Silakan login terlebih dahulu untuk melaporkan kerusakan fasilitas.']);
+        }
+
+        $userId = session('user_id');
+
         $pengaduans = DB::table('pengaduans')
             ->join('users', 'pengaduans.user_id', '=', 'users.id')
             ->select('pengaduans.*', 'users.name as pelapor')
+            ->where('pengaduans.user_id', $userId)
             ->orderByDesc('pengaduans.id')
             ->get()
             ->map(function ($item) {
@@ -169,38 +185,15 @@ class KostController extends Controller
                 return $item;
             });
 
-        return view('pengaduan.index', compact('pengaduans'));
-    }
+        $user = DB::table('users')->where('id', $userId)->first();
 
-    public function verifyPenyewa(Request $request)
-    {
-        $kode = strtoupper(trim($request->kode_penyewa));
-
-        $user = DB::table('users')
-            ->where('kode_penyewa', $kode)
-            ->where('role', 'Penyewa')
-            ->first();
-
-        if (!$user) {
-            return back()->withErrors([
-                'kode_penyewa' => 'Kode Unik ID Penyewa tidak valid atau pengajuan Anda belum di-ACC oleh Admin.'
-            ]);
-        }
-
-        session([
-            'penyewa_verified_id' => $user->id,
-            'penyewa_verified_nama' => $user->name,
-            'penyewa_verified_kode' => $user->kode_penyewa,
-            'penyewa_verified_kamar' => $user->nomor_kamar,
-        ]);
-
-        return redirect()->route('pengaduan.cek');
+        return view('pengaduan.index', compact('pengaduans', 'user'));
     }
 
     public function storePengaduan(Request $request)
     {
-        if (!session('penyewa_verified_id')) {
-            return redirect()->route('pengaduan.cek');
+        if (!session('user_id')) {
+            return redirect()->route('login');
         }
 
         $path = null;
@@ -209,7 +202,7 @@ class KostController extends Controller
         }
 
         DB::table('pengaduans')->insert([
-            'user_id' => session('penyewa_verified_id'),
+            'user_id' => session('user_id'),
             'kategori' => $request->kategori,
             'lokasi' => $request->lokasi,
             'deskripsi' => $request->deskripsi,
@@ -281,10 +274,6 @@ class KostController extends Controller
             'user_email',
             'user_role',
             'last_booking_email',
-            'penyewa_verified_id',
-            'penyewa_verified_nama',
-            'penyewa_verified_kode',
-            'penyewa_verified_kamar',
         ]);
         return redirect()->route('home');
     }
@@ -330,7 +319,7 @@ class KostController extends Controller
     public function petugasDashboard()
     {
         $totalPengelolaan = DB::table('pengaduans')->count();
-        $dalamProses = DB::table('pengaduans')->where('status', 'Dalam Perbaikan')->count();
+        $dalamProses = DB::table('pengaduans')->whereIn('status', ['Dalam Perbaikan', 'Sedang diperbaiki'])->count();
         $menunggu = DB::table('pengaduans')->where('status', 'Belum diperbaiki')->count();
 
         $pengaduanTerbaru = DB::table('pengaduans')
@@ -400,5 +389,87 @@ class KostController extends Controller
             ->get();
 
         return view('penyewa.tagihan', compact('user', 'tagihanAktif', 'riwayatTagihan'));
+    }
+
+    // ==========================================
+    // PETUGAS: VERIFIKASI PENGADUAN & RIWAYAT PENANGANAN
+    // ==========================================
+
+    public function petugasVerifikasi($id = null)
+    {
+        $semuaPengaduan = DB::table('pengaduans')
+            ->join('users', 'pengaduans.user_id', '=', 'users.id')
+            ->select('pengaduans.*', 'users.name as pelapor', 'users.nomor_kamar')
+            ->orderByDesc('pengaduans.id')
+            ->get();
+
+        $detail = $id
+            ? $semuaPengaduan->where('id', $id)->first()
+            : $semuaPengaduan->first();
+
+        return view('petugas.verifikasi', compact('detail', 'semuaPengaduan'));
+    }
+
+    public function petugasUpdateVerifikasi(Request $request, $id)
+    {
+        $statusFix = ($request->status === 'Sedang diperbaiki') ? 'Dalam Perbaikan' : $request->status;
+
+        $dataUpdate = [
+            'status' => $statusFix,
+            'prioritas' => $request->prioritas ?? 'Sedang',
+            'updated_at' => now(),
+        ];
+
+        if (Schema::hasColumn('pengaduans', 'tanggapan')) {
+            $dataUpdate['tanggapan'] = $request->tanggapan;
+        }
+
+        if ($request->hasFile('bukti_perbaikan')) {
+            $path = $request->file('bukti_perbaikan')->store('bukti_perbaikan', 'public');
+            if (Schema::hasColumn('pengaduans', 'bukti_perbaikan')) {
+                $dataUpdate['bukti_perbaikan'] = $path;
+            }
+        }
+
+        DB::table('pengaduans')->where('id', $id)->update($dataUpdate);
+
+        return redirect()->route('petugas.riwayat')->with('success', 'Status dan verifikasi pengaduan berhasil disimpan!');
+    }
+
+    public function petugasRiwayat(Request $request)
+    {
+        $query = DB::table('pengaduans')
+            ->join('users', 'pengaduans.user_id', '=', 'users.id')
+            ->select('pengaduans.*', 'users.name as pelapor', 'users.nomor_kamar')
+            ->orderByDesc('pengaduans.id');
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('users.name', 'like', "%{$search}%")
+                    ->orWhere('pengaduans.kategori', 'like', "%{$search}%")
+                    ->orWhere('pengaduans.lokasi', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status') && $request->status !== 'Semua Status') {
+            $query->where('pengaduans.status', $request->status);
+        }
+
+        $riwayat = $query->get();
+
+        return view('petugas.riwayat', compact('riwayat'));
+    }
+
+    public function petugasUpdateStatusCepat(Request $request, $id)
+    {
+        $statusFix = ($request->status === 'Sedang diperbaiki') ? 'Dalam Perbaikan' : $request->status;
+
+        DB::table('pengaduans')->where('id', $id)->update([
+            'status' => $statusFix,
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Status penanganan berhasil diperbarui!');
     }
 }

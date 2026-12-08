@@ -2,11 +2,6 @@
 @section('title', 'Pengaduan')
 
 @section('navbar')
-@if(!session('penyewa_verified_id'))
-{{-- Navbar Pertama: Sebelum Kode Unik Dimasukkan (Persis Gambar Kiri Figma) --}}
-@include('components.navbar-public')
-@else
-{{-- Navbar Kedua: Setelah Kode Unik Terverifikasi (Persis Gambar Kanan Figma) --}}
 <header class="w-full max-w-7xl mx-auto px-6 pt-6 pb-4 flex flex-wrap items-center justify-between gap-4">
     <!-- Logo Rumah + Teks Kost Putri NVIDIA -->
     <a href="{{ route('home') }}" class="flex items-end gap-1">
@@ -33,46 +28,23 @@
         </a>
     </nav>
 
-    <!-- Tombol Kanan: Login / Keluar Sesi Pengaduan -->
+    <!-- Tombol Kanan: Profil Penyewa & Kembali ke Dashboard -->
     <div class="flex items-center gap-2">
-        <a href="{{ route('login') }}"
+        <a href="{{ route('penyewa.dashboard') }}"
             class="bg-marun text-krem px-7 py-2.5 rounded-full flex items-center gap-3 text-2xl hover:opacity-90 transition shadow-sm">
             <i data-lucide="user" class="w-6 h-6"></i>
-            <span>{{ session('penyewa_verified_nama') ?? 'login' }}</span>
+            <span>{{ session('user_name') ?? ($user->name ?? 'Penyewa') }}</span>
         </a>
-        <a href="{{ route('pengaduan.reset') }}" title="Ganti Kode ID Penyewa"
+        <a href="{{ route('penyewa.dashboard') }}" title="Kembali ke Dashboard Penyewa"
             class="border border-marun text-marun p-2.5 rounded-full hover:bg-marun hover:text-krem transition">
-            <i data-lucide="log-out" class="w-5 h-5"></i>
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
         </a>
     </div>
 </header>
-@endif
 @endsection
 
 @section('content')
 <div class="max-w-7xl mx-auto px-6 py-8">
-    @if(!session('penyewa_verified_id'))
-    <!-- LAYAR 1: KOTAK MARUN MASUKAN ID PENYEWA (KODE UNIK) -->
-    <div class="flex items-center justify-center min-h-[58vh]">
-        <form action="{{ route('pengaduan.verify') }}" method="POST"
-            class="bg-marun text-krem w-full max-w-xl rounded-xl p-12 shadow-lg flex flex-col justify-between min-h-[270px]">
-            @csrf
-            <div class="mt-8">
-                <input type="text" name="kode_penyewa" placeholder="Masukan ID Penyewa" required autofocus
-                    class="w-full bg-transparent border-b border-krem/60 text-center text-3xl text-krem placeholder-krem/60 focus:outline-none pb-2 tracking-wider">
-                @error('kode_penyewa')
-                <p class="text-red-300 text-center mt-3 text-base font-sans">{{ $message }}</p>
-                @enderror
-            </div>
-            <div class="flex justify-end mt-8">
-                <button type="submit" class="bg-krem text-marun px-8 py-1.5 rounded-lg text-2xl font-medium hover:opacity-90 transition">
-                    Kirim
-                </button>
-            </div>
-        </form>
-    </div>
-    @else
-    <!-- LAYAR 2: FORM PENGADUAN & CEK UPDATE -->
     @if(request('tab', 'form') === 'form')
     @if(session('pengaduan_terkirim'))
     <!-- Layar Sukses Centang Besar -->
@@ -111,7 +83,7 @@
             </div>
             <div>
                 <label class="block mb-1">Lokasi Kerusakan <span class="text-red-600">*</span></label>
-                <input type="text" name="lokasi" value="{{ session('penyewa_verified_kamar') }}" placeholder="Lokasi Kerusakan" required
+                <input type="text" name="lokasi" value="{{ $user->nomor_kamar ?? '' }}" placeholder="Lokasi Kerusakan" required
                     class="w-full bg-transparent border border-marun rounded-lg px-4 py-2.5 focus:outline-none">
             </div>
             <div>
@@ -132,15 +104,15 @@
             </label>
 
             <div class="flex gap-4 mt-6">
-                <a href="{{ route('pengaduan.reset') }}" class="border border-marun px-10 py-2 rounded-xl text-xl hover:bg-marun/5 transition">Batal</a>
-                <button type="submit" class="bg-marun text-krem px-10 py-2 rounded-xl text-xl hover:opacity-90 transition">Kirim</button>
+                <a href="{{ route('penyewa.dashboard') }}" class="border border-marun px-10 py-2 rounded-xl text-xl hover:bg-marun/5 transition">Batal</a>
+                <button type="submit" class="bg-marun text-krem px-10 py-2 rounded-xl text-xl hover:opacity-90 transition cursor-pointer">Kirim</button>
             </div>
         </div>
     </form>
     @endif
     @else
     <!-- TAB CEK UPDATE -->
-    <div class="overflow-x-auto border border-marun">
+    <div class="overflow-x-auto border border-marun rounded-xl">
         <table class="w-full text-center border-collapse text-lg">
             <thead>
                 <tr class="border-b border-marun bg-marun/5">
@@ -153,7 +125,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-marun">
-                @foreach($pengaduans as $index => $item)
+                @forelse($pengaduans as $index => $item)
                 <tr>
                     <td class="py-3 px-4 border-r border-marun">{{ $index + 1 }}</td>
                     <td class="py-3 px-4 border-r border-marun">{{ \Carbon\Carbon::parse($item->created_at)->translatedFormat('d F Y') }}</td>
@@ -164,7 +136,7 @@
                         @php
                         $badgeColor = match($item->status) {
                         'Selesai' => 'bg-[#8DF58C] text-marun',
-                        'Belum diperbaiki' => 'bg-[#E52B2B] text-marun',
+                        'Belum diperbaiki' => 'bg-[#E52B2B] text-white',
                         default => 'bg-[#EFE365] text-marun',
                         };
                         @endphp
@@ -173,11 +145,14 @@
                         </span>
                     </td>
                 </tr>
-                @endforeach
+                @empty
+                <tr>
+                    <td colspan="6" class="py-6 opacity-70">Belum ada riwayat pengaduan.</td>
+                </tr>
+                @endforelse
             </tbody>
         </table>
     </div>
-    @endif
     @endif
 </div>
 @endsection

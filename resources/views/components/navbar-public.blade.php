@@ -28,24 +28,26 @@
         </a>
     </nav>
 
-    <!-- Tombol Kanan Dinamis Berdasarkan Role -->
-    @if(session('user_role') === 'Calon Penyewa')
-    <div class="flex items-center gap-2">
-        <a href="{{ route('sewa', ['booking' => 1]) }}"
-            class="bg-marun text-krem px-6 py-2.5 rounded-full flex items-center gap-2.5 text-xl md:text-2xl hover:opacity-90 transition shadow-sm">
-            <i data-lucide="file-text" class="w-5 h-5"></i>
-            <span>formulir penyewaan</span>
-        </a>
-        <a href="{{ route('logout') }}" title="Keluar ({{ session('user_email') }})"
-            class="border border-marun text-marun p-2.5 rounded-full hover:bg-marun hover:text-krem transition">
-            <i data-lucide="log-out" class="w-5 h-5"></i>
-        </a>
-    </div>
+    <!-- Tombol Kanan: Hanya untuk Session Penyewa -->
+    @if(session('penyewa_id'))
+        <div class="flex items-center gap-2">
+            <a href="{{ route('penyewa.dashboard') }}"
+                title="Ke Dashboard Penyewa ({{ session('penyewa_email') }})"
+                class="bg-marun text-krem px-6 py-2.5 rounded-full flex items-center gap-2.5 text-xl md:text-2xl hover:opacity-90 transition shadow-sm">
+                <i data-lucide="user" class="w-5 h-5 shrink-0"></i>
+                <span class="max-w-[180px] truncate">{{ session('penyewa_name') }}</span>
+            </a>
+
+            <a href="{{ route('logout') }}" title="Keluar ({{ session('penyewa_email') }})"
+                class="border border-marun text-marun p-2.5 rounded-full hover:bg-marun hover:text-krem transition">
+                <i data-lucide="log-out" class="w-5 h-5"></i>
+            </a>
+        </div>
     @else
-    <a href="{{ route('login') }}"
-        class="bg-marun text-krem px-7 py-2.5 rounded-full flex items-center gap-3 text-2xl hover:opacity-90 transition shadow-sm">
-        <i data-lucide="user" class="w-6 h-6"></i>
-        <span>login</span>
-    </a>
+        <a href="{{ route('login') }}"
+            class="bg-marun text-krem px-7 py-2.5 rounded-full flex items-center gap-3 text-2xl hover:opacity-90 transition shadow-sm">
+            <i data-lucide="user" class="w-6 h-6"></i>
+            <span>login</span>
+        </a>
     @endif
 </header>

@@ -28,18 +28,12 @@
         </a>
     </nav>
 
-    <!-- Tombol Kanan: Profil Penyewa & Kembali ke Dashboard -->
-    <div class="flex items-center gap-2">
-        <a href="{{ route('penyewa.dashboard') }}"
-            class="bg-marun text-krem px-7 py-2.5 rounded-full flex items-center gap-3 text-2xl hover:opacity-90 transition shadow-sm">
-            <i data-lucide="user" class="w-6 h-6"></i>
-            <span>{{ session('user_name') ?? ($user->name ?? 'Penyewa') }}</span>
-        </a>
-        <a href="{{ route('penyewa.dashboard') }}" title="Kembali ke Dashboard Penyewa"
-            class="border border-marun text-marun p-2.5 rounded-full hover:bg-marun hover:text-krem transition">
-            <i data-lucide="arrow-left" class="w-5 h-5"></i>
-        </a>
-    </div>
+    <!-- Tombol Kanan: Profil Penyewa -->
+    <a href="{{ route('penyewa.dashboard') }}"
+        class="bg-marun text-krem px-7 py-2.5 rounded-full flex items-center gap-3 text-2xl hover:opacity-90 transition shadow-sm">
+        <i data-lucide="user" class="w-6 h-6"></i>
+        <span>{{ session('user_name') ?? ($user->name ?? 'Penyewa') }}</span>
+    </a>
 </header>
 @endsection
 
@@ -104,7 +98,7 @@
             </label>
 
             <div class="flex gap-4 mt-6">
-                <a href="{{ route('penyewa.dashboard') }}" class="border border-marun px-10 py-2 rounded-xl text-xl hover:bg-marun/5 transition">Batal</a>
+                <a href="{{ route('home') }}" class="border border-marun px-10 py-2 rounded-xl text-xl hover:bg-marun/5 transition">Batal</a>
                 <button type="submit" class="bg-marun text-krem px-10 py-2 rounded-xl text-xl hover:opacity-90 transition cursor-pointer">Kirim</button>
             </div>
         </div>

@@ -3,64 +3,60 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\KostController;
 
+// Halaman Publik
 Route::get('/', [KostController::class, 'home'])->name('home');
 Route::get('/sewa-kost', [KostController::class, 'sewa'])->name('sewa');
 Route::post('/booking', [KostController::class, 'storeBooking'])->name('booking.store');
 
-// Pengaduan Publik / Penyewa
+// Pengaduan Penyewa
 Route::get('/pengaduan', [KostController::class, 'pengaduanIndex'])->name('pengaduan.cek');
-Route::post('/pengaduan/verify', [KostController::class, 'verifyPenyewa'])->name('pengaduan.verify');
 Route::post('/pengaduan/store', [KostController::class, 'storePengaduan'])->name('pengaduan.store');
-Route::get('/pengaduan/reset', function () {
-    session()->forget(['penyewa_id', 'penyewa_nama']);
-    return redirect()->route('pengaduan.cek');
-})->name('pengaduan.reset');
 
-// Login sederhana (bisa dikembangkan dengan Auth Laravel Breeze)
-Route::get('/login', function () {
-    return redirect()->route('admin.dashboard');
-})->name('login');
-
-// Dashboard Admin & Sub-halaman
-Route::prefix('admin')->group(function () {
-    Route::get('/dashboard', [KostController::class, 'adminDashboard'])->name('admin.dashboard');
-    Route::get('/pengguna', [KostController::class, 'adminDashboard'])->name('admin.pengguna');
-    Route::get('/pengaduan', [KostController::class, 'adminDashboard'])->name('admin.pengaduan');
-    Route::get('/transaksi', [KostController::class, 'adminDashboard'])->name('admin.transaksi');
-
-    // Verifikasi Booking (ACC / Tolak)
-    Route::get('/booking', [KostController::class, 'adminBooking'])->name('admin.booking');
-    Route::post('/booking/{id}/approve', [KostController::class, 'approveBooking'])->name('admin.booking.approve');
-    Route::post('/booking/{id}/reject', [KostController::class, 'rejectBooking'])->name('admin.booking.reject');
-});
-
-// Autentikasi Google
+// Autentikasi Google OAuth (Khusus Penyewa / Publik)
 Route::get('/login', [KostController::class, 'showLogin'])->name('login');
-Route::post('/login/google', [KostController::class, 'processGoogleLogin'])->name('login.google.process');
+Route::get('/auth/google', [KostController::class, 'redirectToGoogle'])->name('login.google');
+Route::get('/auth/google/callback', [KostController::class, 'handleGoogleCallback'])->name('login.google.callback');
 Route::get('/logout', [KostController::class, 'logout'])->name('logout');
 
-// Dashboard masing-masing role
-Route::get('/petugas/dashboard', [KostController::class, 'petugasDashboard'])->name('petugas.dashboard');
-Route::get('/penyewa/dashboard', [KostController::class, 'penyewaDashboard'])->name('penyewa.dashboard');
+// Portal Khusus Admin (/admin)
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::get('/login', [KostController::class, 'showAdminLogin'])->name('login');
+    Route::post('/login', [KostController::class, 'processAdminLogin'])->name('login.post');
+    Route::get('/logout', [KostController::class, 'adminLogout'])->name('logout');
 
-Route::get('/pengaduan/reset', function () {
-    session()->forget([
-        'penyewa_verified_id',
-        'penyewa_verified_nama',
-        'penyewa_verified_kode',
-        'penyewa_verified_kamar',
-    ]);
-    return redirect()->route('pengaduan.cek');
-})->name('pengaduan.reset');
+    Route::get('/', [KostController::class, 'adminDashboard'])->name('dashboard');
+    Route::get('/pengguna', [KostController::class, 'adminPengguna'])->name('pengguna');
+    Route::get('/pengaduan', [KostController::class, 'adminPengaduan'])->name('pengaduan');
+    Route::get('/transaksi', [KostController::class, 'adminTransaksi'])->name('transaksi');
 
-// Pembayran
-Route::get('/penyewa/dashboard', [KostController::class, 'penyewaDashboard'])->name('penyewa.dashboard');
-Route::get('/penyewa/tagihan', [KostController::class, 'penyewaTagihan'])->name('penyewa.tagihan');
-Route::post('/penyewa/tagihan/{id}/bayar', [KostController::class, 'bayarTagihanMidtrans'])->name('penyewa.tagihan.bayar');
+    Route::get('/booking', [KostController::class, 'adminBooking'])->name('booking');
+    Route::post('/booking/{id}/approve', [KostController::class, 'approveBooking'])->name('booking.approve');
+    Route::post('/booking/{id}/reject', [KostController::class, 'rejectBooking'])->name('booking.reject');
+});
 
-// Halaman Petugas
-Route::get('/petugas/dashboard', [KostController::class, 'petugasDashboard'])->name('petugas.dashboard');
-Route::get('/petugas/verifikasi/{id?}', [KostController::class, 'petugasVerifikasi'])->name('petugas.verifikasi');
-Route::post('/petugas/verifikasi/{id}', [KostController::class, 'petugasUpdateVerifikasi'])->name('petugas.verifikasi.update');
-Route::get('/petugas/riwayat', [KostController::class, 'petugasRiwayat'])->name('petugas.riwayat');
-Route::post('/petugas/riwayat/{id}/status', [KostController::class, 'petugasUpdateStatusCepat'])->name('petugas.riwayat.status');
+// Portal Khusus Petugas (/petugas)
+Route::prefix('petugas')->name('petugas.')->group(function () {
+    Route::get('/login', [KostController::class, 'showPetugasLogin'])->name('login');
+    Route::post('/login', [KostController::class, 'processPetugasLogin'])->name('login.post');
+    Route::get('/logout', [KostController::class, 'petugasLogout'])->name('logout');
+
+    Route::get('/', [KostController::class, 'petugasDashboard'])->name('dashboard');
+    Route::get('/verifikasi/{id?}', [KostController::class, 'petugasVerifikasi'])->name('verifikasi');
+    Route::post('/verifikasi/{id}', [KostController::class, 'petugasUpdateVerifikasi'])->name('verifikasi.update');
+    Route::get('/riwayat', [KostController::class, 'petugasRiwayat'])->name('riwayat');
+    Route::post('/riwayat/{id}/status', [KostController::class, 'petugasUpdateStatusCepat'])->name('riwayat.status');
+
+    Route::get('/pesan-pengumuman', [KostController::class, 'petugasPesanPengumuman'])->name('pesan_pengumuman');
+    Route::post('/pesan-pengumuman', [KostController::class, 'petugasStorePengumuman'])->name('pesan_pengumuman.store');
+    Route::post('/pesan/balas', [KostController::class, 'petugasBalasPesan'])->name('pesan.balas');
+});
+
+// Portal Khusus Penyewa (/penyewa)
+Route::prefix('penyewa')->name('penyewa.')->group(function () {
+    Route::get('/dashboard', [KostController::class, 'penyewaDashboard'])->name('dashboard');
+    Route::get('/tagihan', [KostController::class, 'penyewaTagihan'])->name('tagihan');
+    Route::post('/tagihan/{id}/bayar', [KostController::class, 'bayarTagihanMidtrans'])->name('tagihan.bayar');
+
+    Route::get('/pesan-pengumuman', [KostController::class, 'penyewaPesanPengumuman'])->name('pesan_pengumuman');
+    Route::post('/pesan-pengumuman', [KostController::class, 'penyewaStorePesan'])->name('pesan.store');
+});

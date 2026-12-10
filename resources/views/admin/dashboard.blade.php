@@ -2,102 +2,122 @@
 @section('title', 'Dashboard Admin')
 
 @section('navbar')
-@include('components.navbar-dashboard', [
-'title' => 'Selamat datang Admin',
-'menus' => [
-['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
-['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
-['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
-['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
-['label' => 'Keluar / Logout', 'url' => route('logout')],
-]
-])
+    @include('components.navbar-dashboard', [
+        'title' => 'Selamat datang ' . session('admin_name', 'Admin'),
+        'homeUrl' => route('admin.dashboard'),
+        'menus' => [
+            ['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
+            ['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
+            ['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
+            ['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
+            ['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
+        ]
+    ])
 @endsection
 
 @section('content')
-<div class="max-w-7xl mx-auto px-6 py-4 space-y-6">
-    <!-- 6 Kartu Statistik -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        @php
-        $stats = [
+@php
+    $stats = [
         ['icon' => 'users', 'value' => $totalPengguna, 'label' => 'Total pengguna'],
         ['icon' => 'building-2', 'value' => 8, 'label' => 'Fasilitas kost'],
         ['icon' => 'tag', 'value' => $totalKerusakan, 'label' => 'Total kerusakan'],
         ['icon' => 'file-text', 'value' => $totalPengaduan, 'label' => 'Total pengaduan'],
-        ['icon' => 'bed', 'value' => 11, 'label' => 'Kamar tersedia'],
+        ['icon' => 'bed', 'value' => $kamarTersedia, 'label' => 'Kamar tersedia'],
         ['icon' => 'credit-card', 'value' => $totalTransaksi, 'label' => 'Total transaksi'],
-        ];
-        @endphp
+    ];
 
-        @foreach($stats as $stat)
-        <div class="border border-marun rounded-xl p-4 flex flex-col justify-between h-32">
-            <i data-lucide="{{ $stat['icon'] }}" class="w-7 h-7 text-marun"></i>
+    $kategoriList = [
+        ['nama' => 'Listrik', 'ikon' => 'zap'],
+        ['nama' => 'Air', 'ikon' => 'droplet'],
+        ['nama' => 'AC', 'ikon' => 'snowflake'],
+        ['nama' => 'Perabotan', 'ikon' => 'armchair'],
+    ];
+@endphp
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-6">
+    <!-- 6 Kartu Statistik Utama -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        @foreach($stats as $st)
+        <div class="border border-marun rounded-2xl p-4 flex flex-col justify-between h-28 bg-marun/[0.02]">
+            <div class="flex items-center justify-between text-marun/80">
+                <i data-lucide="{{ $st['icon'] }}" class="w-5 h-5"></i>
+            </div>
             <div>
-                <p class="text-3xl font-semibold leading-none">{{ $stat['value'] }}</p>
-                <p class="text-xs mt-1 opacity-80">{{ $stat['label'] }}</p>
+                <p class="text-2xl sm:text-3xl font-semibold text-marun">{{ $st['value'] }}</p>
+                <p class="text-xs text-marun/75 mt-0.5">{{ $st['label'] }}</p>
             </div>
         </div>
         @endforeach
     </div>
 
-    <!-- Bawah: Tabel Pengaduan Terbaru + Pengaduan Berdasarkan Kategori -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Kiri: Tabel Pengaduan Terbaru -->
-        <div class="lg:col-span-8 border border-marun rounded-xl overflow-hidden">
-            <div class="px-4 py-2.5 border-b border-marun flex items-center gap-2 font-medium text-lg">
-                <i data-lucide="file-text" class="w-5 h-5"></i>
-                <span>Pengaduan Terbaru</span>
+    <!-- Tabel Pengaduan Terbaru & Kategori Kerusakan -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Pengaduan Terbaru (8 Kolom) -->
+        <div class="lg:col-span-8 border border-marun rounded-2xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-marun bg-marun/[0.04] flex items-center justify-between">
+                <div class="flex items-center gap-2 font-medium text-base text-marun">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    <span>Pengaduan Terbaru</span>
+                </div>
+                <a href="{{ route('admin.pengaduan') }}" class="text-xs text-marun hover:underline">Lihat Semua &gt;</a>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-center text-sm border-collapse">
+                <table class="w-full text-center text-xs border-collapse">
                     <thead>
-                        <tr class="border-b border-marun">
-                            <th class="py-2 px-2 border-r border-marun">No</th>
-                            <th class="py-2 px-2 border-r border-marun">Tanggal</th>
-                            <th class="py-2 px-2 border-r border-marun">Pelapor</th>
-                            <th class="py-2 px-2 border-r border-marun">Deskripsi kerusakan</th>
-                            <th class="py-2 px-2 border-r border-marun">Lokasi kerusakan</th>
-                            <th class="py-2 px-2">Status</th>
+                        <tr class="border-b border-marun bg-marun/[0.02]">
+                            <th class="py-2.5 px-2 border-r border-marun">No</th>
+                            <th class="py-2.5 px-2 border-r border-marun">Tanggal</th>
+                            <th class="py-2.5 px-2 border-r border-marun">Pelapor</th>
+                            <th class="py-2.5 px-2 border-r border-marun">Kategori</th>
+                            <th class="py-2.5 px-2 border-r border-marun">Lokasi</th>
+                            <th class="py-2.5 px-2">Status</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-marun">
-                        @foreach($pengaduanTerbaru as $i => $p)
+                        @forelse($pengaduanTerbaru as $i => $p)
                         <tr>
-                            <td class="py-2 px-2 border-r border-marun">{{ $i + 1 }}</td>
-                            <td class="py-2 px-2 border-r border-marun">{{ \Carbon\Carbon::parse($p->created_at)->translatedFormat('d F Y') }}</td>
-                            <td class="py-2 px-2 border-r border-marun">{{ $p->user->name ?? '-' }}</td>
-                            <td class="py-2 px-2 border-r border-marun">{{ $p->deskripsi }}</td>
-                            <td class="py-2 px-2 border-r border-marun">{{ $p->lokasi }}</td>
-                            <td class="py-2 px-2">
+                            <td class="py-2.5 px-2 border-r border-marun">{{ $i + 1 }}</td>
+                            <td class="py-2.5 px-2 border-r border-marun">{{ \Carbon\Carbon::parse($p->created_at)->translatedFormat('d M Y') }}</td>
+                            <td class="py-2.5 px-2 border-r border-marun">{{ $p->pelapor ?? $p->user->name ?? '-' }}</td>
+                            <td class="py-2.5 px-2 border-r border-marun">{{ $p->kategori }}</td>
+                            <td class="py-2.5 px-2 border-r border-marun">{{ $p->lokasi }}</td>
+                            <td class="py-2.5 px-2">
                                 @php
-                                $bg = match($p->status) {
-                                'Selesai' => 'bg-[#8DF58C]',
-                                'Belum diperbaiki' => 'bg-[#E52B2B]',
-                                default => 'bg-[#EFE365]',
-                                };
+                                    $bg = match($p->status) {
+                                        'Selesai' => 'bg-[#8DF58C]',
+                                        'Belum diperbaiki' => 'bg-[#E52B2B] text-white',
+                                        default => 'bg-[#EFE365]',
+                                    };
                                 @endphp
-                                <span class="px-3 py-0.5 rounded-full text-xs {{ $bg }}">{{ $p->status }}</span>
+                                <span class="px-2.5 py-0.5 rounded-full {{ $bg }}">{{ $p->status }}</span>
                             </td>
                         </tr>
-                        @endforeach
+                        @empty
+                        <tr>
+                            <td colspan="6" class="py-6 text-marun/70">Belum ada data pengaduan.</td>
+                        </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- Kanan: Pengaduan Berdasarkan Kategori -->
-        <div class="lg:col-span-4 border border-marun rounded-xl p-4">
-            <div class="flex items-center gap-2 font-medium text-lg mb-4">
-                <i data-lucide="tag" class="w-5 h-5"></i>
-                <span>Pengaduan Berdasarkan Kategori</span>
+        <!-- Ringkasan Kategori Kerusakan (4 Kolom) -->
+        <div class="lg:col-span-4 border border-marun rounded-2xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-marun bg-marun/[0.04] flex items-center gap-2 font-medium text-base text-marun">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                <span>Kategori Pengaduan</span>
             </div>
-            <div class="grid grid-cols-2 gap-3">
-                @foreach(['Listrik' => 'zap', 'Air' => 'droplet', 'AC' => 'snowflake', 'Perabotan' => 'armchair', 'Lainnya' => 'more-horizontal'] as $kat => $ico)
-                <div class="border border-marun rounded-xl p-3">
-                    <i data-lucide="{{ $ico }}" class="w-5 h-5 mb-1"></i>
-                    <p class="text-base font-medium">{{ $kat }}</p>
-                    <p class="text-sm font-bold">{{ $kategoriCounts[$kat] ?? 0 }}</p>
-                    <p class="text-[11px] opacity-75">Pengaduan</p>
+            <div class="divide-y divide-marun">
+                @foreach($kategoriList as $kat)
+                <div class="px-5 py-3.5 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full border border-marun flex items-center justify-center text-marun">
+                            <i data-lucide="{{ $kat['ikon'] }}" class="w-4 h-4"></i>
+                        </div>
+                        <span class="font-medium text-sm text-marun">{{ $kat['nama'] }}</span>
+                    </div>
+                    <span class="font-semibold text-base text-marun">{{ $kategoriCounts[$kat['nama']] ?? 0 }}</span>
                 </div>
                 @endforeach
             </div>

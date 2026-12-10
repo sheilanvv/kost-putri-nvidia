@@ -1,38 +1,55 @@
-@props(['title' => 'Selamat datang', 'menus' => []])
+@php
+    $resolvedHomeUrl = match (true) {
+        request()->is('admin*') => route('admin.dashboard'),
+        request()->is('petugas*') => route('petugas.dashboard'),
+        request()->is('penyewa*'), request()->is('pengaduan*') => route('penyewa.dashboard'),
+        default => $homeUrl ?? route('home'),
+    };
+@endphp
 
-<header class="w-full max-w-7xl mx-auto px-6 pt-6 pb-4 flex items-center justify-between relative" x-data="{ openMenu: false }">
-    <!-- Kiri: Logo + Judul Halaman -->
-    <div class="flex items-center gap-4">
-        <a href="{{ route('home') }}" class="flex items-end gap-1">
-            <svg class="w-12 h-12 text-marun" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M8 28L32 8L56 28" />
-                <path d="M14 24V54H50V24" />
-                <path d="M26 54V38H38V54" />
-            </svg>
-            <div class="leading-none -ml-4 mb-1 bg-krem px-1">
-                <span class="block text-[9px] tracking-widest uppercase">kost putri</span>
-                <span class="block text-sm font-semibold tracking-wider">NVIDIA</span>
-            </div>
-        </a>
-        <h1 class="text-3xl md:text-4xl font-normal text-marun tracking-wide">{{ $title }}</h1>
-    </div>
-
-    <!-- Kanan: Tombol Hamburger Marun -->
-    <div class="relative">
-        <button @click="openMenu = !openMenu" class="bg-marun text-krem w-16 h-12 rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-md hover:opacity-95 transition">
-            <span class="w-8 h-1 bg-krem rounded-full"></span>
-            <span class="w-8 h-1 bg-krem rounded-full"></span>
-            <span class="w-8 h-1 bg-krem rounded-full"></span>
-        </button>
-
-        <!-- Dropdown Menu -->
-        <div x-show="openMenu" @click.away="openMenu = false" x-transition
-            class="absolute right-0 mt-2 w-64 bg-marun text-krem rounded-2xl shadow-xl overflow-hidden z-50 divide-y divide-krem/30">
-            @foreach($menus as $menu)
-            <a href="{{ $menu['url'] }}" class="block px-6 py-4 text-center text-xl hover:bg-white/10 transition">
-                {{ $menu['label'] }}
+<header x-data="{ openMenu: false }" class="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-3 relative">
+    <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-4 sm:gap-6 min-w-0">
+            <a href="{{ $resolvedHomeUrl }}" class="flex items-center gap-2.5 shrink-0 hover:opacity-85 transition" title="Kembali ke Dashboard">
+                <svg class="w-9 h-9 text-marun shrink-0" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M5 18L20 6L35 18" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M9 15.5V33H31V15.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M16 33V23H24V33" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div class="leading-none text-marun">
+                    <span class="block text-[9px] tracking-[0.18em] uppercase font-medium">KOST PUTRI</span>
+                    <span class="block text-sm font-bold tracking-wider uppercase mt-0.5">NVIDIA</span>
+                </div>
             </a>
-            @endforeach
+
+            @if(!empty($title))
+            <h1 class="text-xl sm:text-3xl font-normal text-marun truncate">
+                {{ $title }}
+            </h1>
+            @endif
         </div>
+
+        @if(!empty($menus))
+        <div class="relative shrink-0">
+            <button type="button" @click="openMenu = !openMenu"
+                class="w-12 h-11 rounded-xl bg-marun text-krem flex items-center justify-center hover:opacity-90 transition cursor-pointer shadow-xs"
+                aria-label="Buka Menu">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+
+            <div x-show="openMenu"
+                @click.outside="openMenu = false"
+                x-transition
+                style="display: none;"
+                class="absolute right-0 mt-2.5 w-60 rounded-2xl border-2 border-marun bg-krem shadow-lg py-2 z-50">
+                @foreach($menus as $menu)
+                <a href="{{ $menu['url'] }}"
+                    class="block px-4 py-2.5 text-sm font-medium text-marun hover:bg-marun hover:text-krem transition">
+                    {{ $menu['label'] }}
+                </a>
+                @endforeach
+            </div>
+        </div>
+        @endif
     </div>
 </header>

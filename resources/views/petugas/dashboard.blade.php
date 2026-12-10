@@ -3,13 +3,13 @@
 
 @section('navbar')
     @include('components.navbar-dashboard', [
-        'title' => 'Selamat datang Petugas',
+        'title' => 'Selamat datang ' . session('petugas_name', 'Petugas'),
+        'homeUrl' => route('petugas.dashboard'),
         'menus' => [
-            ['label' => 'Dashboard Petugas', 'url' => route('petugas.dashboard')],
             ['label' => 'Verifikasi Pengaduan', 'url' => route('petugas.verifikasi')],
             ['label' => 'Riwayat Penanganan', 'url' => route('petugas.riwayat')],
-            ['label' => 'Pesan dan pengumuman', 'url' => route('petugas.dashboard')],
-            ['label' => 'Keluar / Logout', 'url' => route('logout')],
+            ['label' => 'Pesan & Pengumuman', 'url' => route('petugas.pesan_pengumuman')],
+            ['label' => 'Keluar / Logout', 'url' => route('petugas.logout')],
         ]
     ])
 @endsection

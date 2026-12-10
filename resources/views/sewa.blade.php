@@ -17,7 +17,8 @@
     ],
     openKategori: false,
     kategori: 'Kategori',
-    openBooking: {{ request('booking') ? 'true' : 'false' }}
+    isLoggedIn: {{ session('user_id') ? 'true' : 'false' }},
+    openBooking: {{ (session('user_id') && request('booking')) ? 'true' : 'false' }}
 }">
     @if(session('success'))
     <div class="mb-6 p-4 rounded-xl bg-yellow-100 text-yellow-900 border border-yellow-400 text-lg font-sans">
@@ -80,38 +81,60 @@
             </div>
 
             <!-- Tombol Kategori & Booking -->
-            <div class="flex flex-wrap items-center gap-4 mt-6 relative">
-                <!-- Dropdown Kategori -->
-                <div class="relative">
-                    <button @click="openKategori = !openKategori"
-                        class="border border-marun rounded-xl px-6 py-2.5 text-2xl flex items-center gap-4 min-w-[190px] justify-between hover:bg-marun/5">
-                        <span x-text="kategori"></span>
-                        <span class="text-sm" x-text="openKategori ? '▼' : '▶'"></span>
-                    </button>
+            <div class="mt-6">
+                <div class="flex flex-wrap items-center gap-4 relative">
+                    <!-- Dropdown Kategori -->
+                    <div class="relative">
+                        <button type="button" @click="openKategori = !openKategori"
+                            class="border border-marun rounded-xl px-6 py-2.5 text-2xl flex items-center gap-4 min-w-[190px] justify-between hover:bg-marun/5">
+                            <span x-text="kategori"></span>
+                            <span class="text-sm" x-text="openKategori ? '▼' : '▶'"></span>
+                        </button>
 
-                    <div x-show="openKategori" @click.away="openKategori = false"
-                        class="absolute left-0 mt-1 w-full bg-krem border border-marun rounded-xl shadow-lg z-20 overflow-hidden">
-                        <button type="button" @click="kategori = 'Kamar atas'; openKategori = false"
-                            class="w-full text-center py-2.5 text-xl border-b border-marun/40 hover:bg-marun hover:text-krem transition">
-                            Kamar atas
-                        </button>
-                        <button type="button" @click="kategori = 'Kamar bawah'; openKategori = false"
-                            class="w-full text-center py-2.5 text-xl hover:bg-marun hover:text-krem transition">
-                            Kamar bawah
-                        </button>
+                        <div x-show="openKategori" @click.away="openKategori = false"
+                            class="absolute left-0 mt-1 w-full bg-krem border border-marun rounded-xl shadow-lg z-20 overflow-hidden">
+                            <button type="button" @click="kategori = 'Kamar atas'; openKategori = false"
+                                class="w-full text-center py-2.5 text-xl border-b border-marun/40 hover:bg-marun hover:text-krem transition">
+                                Kamar atas
+                            </button>
+                            <button type="button" @click="kategori = 'Kamar bawah'; openKategori = false"
+                                class="w-full text-center py-2.5 text-xl hover:bg-marun hover:text-krem transition">
+                                Kamar bawah
+                            </button>
+                        </div>
                     </div>
+
+                    <!-- Tombol BOOKING: Nonaktif sebelum kategori dipilih; jika sudah pilih tapi belum login -> ke /login -->
+                    <button type="button"
+                        @click="
+                            if (kategori === 'Kategori') return;
+                            if (!isLoggedIn) {
+                                window.location.href = '{{ route('login') }}';
+                            } else {
+                                openBooking = true;
+                            }
+                        "
+                        :disabled="kategori === 'Kategori'"
+                        :class="kategori === 'Kategori' 
+                            ? 'opacity-40 cursor-not-allowed border-marun/60' 
+                            : 'hover:bg-marun hover:text-krem cursor-pointer'"
+                        class="border border-marun rounded-xl px-8 py-2.5 text-2xl font-sans font-bold tracking-wide transition">
+                        BOOKING
+                    </button>
                 </div>
 
-                <!-- Tombol BOOKING -->
-                <button @click="openBooking = true"
-                    class="border border-marun rounded-xl px-8 py-2.5 text-2xl font-sans font-bold tracking-wide hover:bg-marun hover:text-krem transition">
-                    BOOKING
-                </button>
+                <!-- Keterangan kecil -->
+                <p x-show="kategori === 'Kategori'" class="text-sm text-marun/80 mt-2 font-sans">
+                    * Silakan pilih kategori kamar terlebih dahulu sebelum melakukan booking.
+                </p>
+                <p x-show="kategori !== 'Kategori' && !isLoggedIn" style="display: none;" class="text-sm text-marun/80 mt-2 font-sans">
+                    * Anda belum login. Klik BOOKING untuk masuk ke akun terlebih dahulu.
+                </p>
             </div>
 
             <!-- Fasilitas -->
             <div class="mt-8">
-                <h3 class="text-2xl mb-4">Failitas :</h3>
+                <h3 class="text-2xl mb-4">Fasilitas :</h3>
                 <div class="grid grid-cols-2 gap-y-4 gap-x-6 text-lg">
                     <div class="flex items-center gap-3"><i data-lucide="air-vent" class="w-5 h-5"></i> AC</div>
                     <div class="flex items-center gap-3"><i data-lucide="utensils" class="w-5 h-5"></i> Dapur Bersama</div>
@@ -127,7 +150,8 @@
         </div>
     </div>
 
-    <!-- Modal Form Booking & Pembayaran -->
+    <!-- Modal Form Booking & Pembayaran (Hanya tampil jika sudah login) -->
+    @if(session('user_id'))
     <div x-show="openBooking" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" style="display: none;">
         <div class="bg-krem border-2 border-marun rounded-2xl max-w-md w-full p-6 shadow-2xl">
             <h3 class="text-3xl font-semibold mb-4">Formulir Penyewaan & Pembayaran</h3>
@@ -143,7 +167,7 @@
                 </div>
                 <div>
                     <label class="block mb-1">Email</label>
-                    <input type="email" name="email" value="{{ session('user_email') }}" required class="w-full bg-transparent border border-marun rounded-lg px-3 py-2">
+                    <input type="email" name="email" value="{{ session('user_email') }}" readonly class="w-full bg-marun/5 border border-marun rounded-lg px-3 py-2 cursor-not-allowed">
                 </div>
                 <div>
                     <label class="block mb-1">Kategori Kamar</label>
@@ -166,5 +190,6 @@
             </form>
         </div>
     </div>
+    @endif
 </div>
 @endsection

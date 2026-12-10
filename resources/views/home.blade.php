@@ -2,7 +2,7 @@
 @section('title', 'Home')
 
 @section('navbar')
-@include('components.navbar-public')
+    @include('components.navbar-public')
 @endsection
 
 @section('content')

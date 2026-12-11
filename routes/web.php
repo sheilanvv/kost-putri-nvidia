@@ -12,8 +12,9 @@ Route::post('/booking', [KostController::class, 'storeBooking'])->name('booking.
 Route::get('/pengaduan', [KostController::class, 'pengaduanIndex'])->name('pengaduan.cek');
 Route::post('/pengaduan/store', [KostController::class, 'storePengaduan'])->name('pengaduan.store');
 
-// Autentikasi Google OAuth (Khusus Penyewa / Publik)
+// Autentikasi Terpadu & Google OAuth
 Route::get('/login', [KostController::class, 'showLogin'])->name('login');
+Route::post('/login', [KostController::class, 'processLogin'])->name('login.post');
 Route::get('/auth/google', [KostController::class, 'redirectToGoogle'])->name('login.google');
 Route::get('/auth/google/callback', [KostController::class, 'handleGoogleCallback'])->name('login.google.callback');
 Route::get('/logout', [KostController::class, 'logout'])->name('logout');

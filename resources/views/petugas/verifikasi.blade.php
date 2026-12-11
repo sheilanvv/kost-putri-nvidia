@@ -8,7 +8,7 @@
         'menus' => [
             ['label' => 'Dashboard Petugas', 'url' => route('petugas.dashboard')],
             ['label' => 'Riwayat Penanganan', 'url' => route('petugas.riwayat')],
-            ['label' => 'Keluar / Logout', 'url' => route('logout')],
+            ['label' => 'Keluar / Logout', 'url' => route('petugas.logout')],
         ]
     ])
 @endsection

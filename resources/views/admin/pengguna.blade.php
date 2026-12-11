@@ -10,7 +10,7 @@
             ['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
             ['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
             ['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
-            ['label' => 'Keluar / Logout', 'url' => route('logout')],
+            ['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
         ]
     ])
 @endsection

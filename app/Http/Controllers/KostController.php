@@ -129,28 +129,105 @@ class KostController extends Controller
     // PROTEKSI ROLE TERPISAH (ADMIN, PETUGAS, PENYEWA)
     // ==========================================
 
-    private function cekAksesAdmin()
+    private function cekAksesAdmin(): ?\Illuminate\Http\RedirectResponse
     {
         if (!session('admin_id')) {
-            return redirect()->route('admin.login');
+            return redirect()->route('login', ['role' => 'Admin']);
         }
+
         return null;
     }
 
-    private function cekAksesPetugas()
+    private function cekAksesPetugas(): ?\Illuminate\Http\RedirectResponse
     {
         if (!session('petugas_id')) {
-            return redirect()->route('petugas.login');
+            return redirect()->route('login', ['role' => 'Petugas']);
         }
+
         return null;
     }
 
-    private function cekAksesPenyewa()
+    private function cekAksesPenyewa(): ?\Illuminate\Http\RedirectResponse
     {
         if (!session('penyewa_id')) {
-            return redirect()->route('login');
+            return redirect()->route('login', ['role' => 'Penyewa']);
         }
+
         return null;
+    }
+
+    /**
+     * Check whether the stored user role matches the role chosen on login.
+     */
+    private function matchesSelectedRole(?string $userRole, string $selectedRole): bool
+    {
+        $normalizedUserRole = strtolower(trim((string) $userRole));
+        $normalizedSelected = strtolower(trim($selectedRole));
+
+        if ($normalizedSelected === 'penyewa') {
+            return in_array($normalizedUserRole, ['penyewa', 'calon penyewa'], true);
+        }
+
+        return $normalizedUserRole === $normalizedSelected;
+    }
+
+    /**
+     * Authenticate a user by email, password, and role, then populate role-specific session data.
+     */
+    private function attemptRoleLogin(Request $request, string $selectedRole): ?\Illuminate\Http\RedirectResponse
+    {
+        $email = strtolower(trim((string) $request->input('email')));
+        $password = (string) $request->input('password');
+
+        $user = DB::table('users')
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->first();
+
+        if (!$user || !$this->matchesSelectedRole($user->role ?? null, $selectedRole) || !Hash::check($password, $user->password)) {
+            return null;
+        }
+
+        $request->session()->regenerate();
+
+        return match (strtolower(trim($selectedRole))) {
+            'admin' => $this->loginAsAdmin($user),
+            'petugas' => $this->loginAsPetugas($user),
+            default => $this->loginAsPenyewa($user),
+        };
+    }
+
+    private function loginAsAdmin(object $admin): \Illuminate\Http\RedirectResponse
+    {
+        session([
+            'admin_id' => $admin->id,
+            'admin_name' => $admin->name,
+            'admin_email' => $admin->email,
+        ]);
+
+        return redirect()->route('admin.dashboard');
+    }
+
+    private function loginAsPetugas(object $petugas): \Illuminate\Http\RedirectResponse
+    {
+        session([
+            'petugas_id' => $petugas->id,
+            'petugas_name' => $petugas->name,
+            'petugas_email' => $petugas->email,
+        ]);
+
+        return redirect()->route('petugas.dashboard');
+    }
+
+    private function loginAsPenyewa(object $penyewa): \Illuminate\Http\RedirectResponse
+    {
+        session([
+            'penyewa_id' => $penyewa->id,
+            'penyewa_name' => $penyewa->name,
+            'penyewa_email' => $penyewa->email,
+            'penyewa_role' => $penyewa->role,
+        ]);
+
+        return redirect()->route('penyewa.dashboard');
     }
 
     private function cariKamarKosong(): string
@@ -184,38 +261,29 @@ class KostController extends Controller
         return view('admin.login');
     }
 
-    public function processAdminLogin(Request $request)
+    public function processAdminLogin(Request $request): \Illuminate\Http\RedirectResponse
     {
         $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
         ]);
 
-        $email = strtolower(trim($request->email));
-        $admin = DB::table('users')
-            ->where('email', $email)
-            ->where('role', 'Admin')
-            ->first();
+        $redirect = $this->attemptRoleLogin($request, 'Admin');
 
-        if (!$admin || !Hash::check($request->password, $admin->password)) {
+        if (!$redirect) {
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['email' => 'Email atau password Admin salah!']);
         }
 
-        session([
-            'admin_id' => $admin->id,
-            'admin_name' => $admin->name,
-            'admin_email' => $admin->email,
-        ]);
-
-        return redirect()->route('admin.dashboard');
+        return $redirect;
     }
 
-    public function adminLogout()
+    public function adminLogout(): \Illuminate\Http\RedirectResponse
     {
         session()->forget(['admin_id', 'admin_name', 'admin_email']);
-        return redirect()->route('admin.login');
+
+        return redirect()->route('login', ['role' => 'Admin']);
     }
 
     // ==========================================
@@ -231,38 +299,29 @@ class KostController extends Controller
         return view('petugas.login');
     }
 
-    public function processPetugasLogin(Request $request)
+    public function processPetugasLogin(Request $request): \Illuminate\Http\RedirectResponse
     {
         $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
         ]);
 
-        $email = strtolower(trim($request->email));
-        $petugas = DB::table('users')
-            ->where('email', $email)
-            ->where('role', 'Petugas')
-            ->first();
+        $redirect = $this->attemptRoleLogin($request, 'Petugas');
 
-        if (!$petugas || !Hash::check($request->password, $petugas->password)) {
+        if (!$redirect) {
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['email' => 'Email atau password Petugas salah!']);
         }
 
-        session([
-            'petugas_id' => $petugas->id,
-            'petugas_name' => $petugas->name,
-            'petugas_email' => $petugas->email,
-        ]);
-
-        return redirect()->route('petugas.dashboard');
+        return $redirect;
     }
 
-    public function petugasLogout()
+    public function petugasLogout(): \Illuminate\Http\RedirectResponse
     {
         session()->forget(['petugas_id', 'petugas_name', 'petugas_email']);
-        return redirect()->route('petugas.login');
+
+        return redirect()->route('login', ['role' => 'Petugas']);
     }
 
     // ==========================================
@@ -610,13 +669,45 @@ class KostController extends Controller
     // AUTENTIKASI GOOGLE OAUTH (KHUSUS PENYEWA / LANDING PAGE)
     // ==========================================
 
-    public function showLogin()
+    public function showLogin(Request $request)
     {
-        if (session('penyewa_id')) {
+        $requestedRole = $request->query('role');
+        $allowedRoles = ['Penyewa', 'Petugas', 'Admin'];
+        $selectedRole = in_array($requestedRole, $allowedRoles, true) ? $requestedRole : 'Penyewa';
+
+        if (!$requestedRole && session('penyewa_id')) {
             return redirect()->route('penyewa.dashboard');
         }
 
-        return view('auth.login');
+        return view('auth.login', compact('selectedRole'));
+    }
+
+    /**
+     * Process unified email/password login with role routing (Admin, Petugas, Penyewa).
+     */
+    public function processLogin(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'role' => 'required|in:Admin,Petugas,Penyewa',
+            'email' => 'required|email',
+            'password' => 'required|string',
+        ], [
+            'role.required' => 'Silakan pilih peran terlebih dahulu.',
+            'role.in' => 'Peran yang dipilih tidak valid.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Password wajib diisi.',
+        ]);
+
+        $redirect = $this->attemptRoleLogin($request, $validated['role']);
+
+        if (!$redirect) {
+            return back()
+                ->withInput($request->only('email', 'role'))
+                ->withErrors(['email' => 'Email, password, atau peran yang dipilih salah!']);
+        }
+
+        return $redirect;
     }
 
     public function redirectToGoogle()

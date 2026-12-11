@@ -3,13 +3,15 @@
 
 @section('navbar')
     @include('components.navbar-dashboard', [
-        'title' => 'Pesan & Pengumuman',
+        'title' => '...', // Sesuaikan judul masing-masing halaman
         'homeUrl' => route('penyewa.dashboard'),
         'menus' => [
             ['label' => 'Dashboard Penyewa', 'url' => route('penyewa.dashboard')],
+            ['label' => 'Kembali ke Beranda', 'url' => route('home')],
             ['label' => 'Form Pengaduan', 'url' => route('pengaduan.cek')],
             ['label' => 'Riwayat Pengaduan', 'url' => route('pengaduan.cek', ['tab' => 'update'])],
             ['label' => 'Tagihan Pembayaran', 'url' => route('penyewa.tagihan')],
+            ['label' => 'Pesan & Pengumuman', 'url' => route('penyewa.pesan_pengumuman')],
             ['label' => 'Keluar / Logout', 'url' => route('logout')],
         ]
     ])

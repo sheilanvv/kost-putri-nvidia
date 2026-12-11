@@ -60,3 +60,21 @@ Route::prefix('penyewa')->name('penyewa.')->group(function () {
     Route::get('/pesan-pengumuman', [KostController::class, 'penyewaPesanPengumuman'])->name('pesan_pengumuman');
     Route::post('/pesan-pengumuman', [KostController::class, 'penyewaStorePesan'])->name('pesan.store');
 });
+
+Route::post('/penyewa/tagihan/{id}/midtrans-token', [KostController::class, 'createMidtransToken'])->name('penyewa.midtrans.token');
+Route::post('/penyewa/tagihan/{id}/midtrans-success', [KostController::class, 'confirmMidtransPayment'])->name('penyewa.midtrans.success');
+
+Route::post('/admin/booking/{id}/acc', [KostController::class, 'accBooking'])->name('admin.booking.acc');
+Route::post('/penyewa/tagihan/{id}/midtrans-token', [KostController::class, 'createMidtransToken'])->name('penyewa.midtrans.token');
+Route::post('/penyewa/tagihan/{id}/midtrans-success', [KostController::class, 'confirmMidtransPayment'])->name('penyewa.midtrans.success');
+
+Route::delete('/admin/pengguna/{id}', [KostController::class, 'destroyPengguna'])->name('admin.pengguna.destroy');
+
+// Route Penyewa: Tagihan, Tagihan Bulan Depan, & Pengaduan
+Route::get('/penyewa/tagihan', [KostController::class, 'tagihanPenyewa'])->name('penyewa.tagihan');
+Route::post('/penyewa/tagihan/bulan-depan', [KostController::class, 'buatTagihanBulanDepan'])->name('penyewa.tagihan.bulan_depan');
+
+Route::get('/pengaduan', [KostController::class, 'pengaduanCek'])->name('pengaduan.cek');
+Route::post('/pengaduan', [KostController::class, 'storePengaduan'])->name('pengaduan.store');
+
+Route::post('/penyewa/tagihan/bulan-depan', [KostController::class, 'buatTagihanBulanDepan'])->name('penyewa.tagihan.bulan_depan');

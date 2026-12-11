@@ -17,6 +17,20 @@
 
 @section('content')
 <div class="max-w-7xl mx-auto px-6 py-4 space-y-5">
+
+    <!-- Notifikasi Sukses / Error -->
+    @if(session('success'))
+    <div class="px-5 py-3 rounded-2xl border border-marun bg-marun text-krem text-sm flex items-center justify-between">
+        <span>{{ session('success') }}</span>
+    </div>
+    @endif
+
+    @if(session('error'))
+    <div class="px-5 py-3 rounded-2xl border border-red-800 bg-red-900/10 text-red-900 text-sm">
+        {{ session('error') }}
+    </div>
+    @endif
+
     <!-- Filter & Pencarian -->
     <form method="GET" action="{{ route('admin.pengguna') }}" class="flex flex-col sm:flex-row gap-3 justify-between">
         <input type="text" name="search" value="{{ request('search') }}"
@@ -47,7 +61,8 @@
                         <th class="py-3 px-4 border-r border-marun text-left font-medium">Email</th>
                         <th class="py-3 px-4 border-r border-marun text-center font-medium">No. HP</th>
                         <th class="py-3 px-4 border-r border-marun text-center font-medium">Nomor Kamar</th>
-                        <th class="py-3 px-4 text-center font-medium">Role</th>
+                        <th class="py-3 px-4 border-r border-marun text-center font-medium">Role</th>
+                        <th class="py-3 px-4 text-center font-medium w-28">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-marun">
@@ -58,7 +73,7 @@
                         <td class="py-3.5 px-4 border-r border-marun">{{ $u->email }}</td>
                         <td class="py-3.5 px-4 border-r border-marun text-center">{{ $u->no_hp ?? '-' }}</td>
                         <td class="py-3.5 px-4 border-r border-marun text-center">{{ $u->nomor_kamar ?? '-' }}</td>
-                        <td class="py-3.5 px-4 text-center">
+                        <td class="py-3.5 px-4 border-r border-marun text-center">
                             @php
                                 $badge = match($u->role) {
                                     'Admin' => 'bg-marun text-krem',
@@ -69,10 +84,25 @@
                             @endphp
                             <span class="px-3.5 py-1 rounded-full text-xs font-medium inline-block {{ $badge }}">{{ $u->role }}</span>
                         </td>
+                        <td class="py-3.5 px-4 text-center">
+                            @if(strtolower($u->role ?? '') !== 'admin')
+                            <form action="{{ route('admin.pengguna.destroy', $u->id) }}" method="POST"
+                                onsubmit="return confirm('Yakin ingin menghapus {{ $u->name }} beserta seluruh data booking dan tagihannya?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                    class="bg-red-700 hover:bg-red-800 text-white text-xs font-medium px-4 py-1.5 rounded-full transition cursor-pointer">
+                                    Hapus
+                                </button>
+                            </form>
+                            @else
+                            <span class="text-xs text-marun/40">-</span>
+                            @endif
+                        </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" class="py-10 text-center text-marun/70">Data pengguna tidak ditemukan.</td>
+                        <td colspan="7" class="py-10 text-center text-marun/70">Data pengguna tidak ditemukan.</td>
                     </tr>
                     @endforelse
                 </tbody>

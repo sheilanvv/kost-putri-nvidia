@@ -31,20 +31,24 @@
 
         @if(!empty($menus))
         <div class="relative shrink-0">
+            <!-- Tombol Hamburger Marun dengan 3 Garis Tebal Membulat -->
             <button type="button" @click="openMenu = !openMenu"
-                class="w-12 h-11 rounded-xl bg-marun text-krem flex items-center justify-center hover:opacity-90 transition cursor-pointer shadow-xs"
+                class="w-14 h-12 rounded-2xl bg-marun text-krem flex flex-col items-center justify-center gap-1.5 hover:opacity-95 transition cursor-pointer shadow-sm"
                 aria-label="Buka Menu">
-                <i data-lucide="menu" class="w-6 h-6"></i>
+                <span class="w-7 h-1.5 bg-krem rounded-full block"></span>
+                <span class="w-7 h-1.5 bg-krem rounded-full block"></span>
+                <span class="w-7 h-1.5 bg-krem rounded-full block"></span>
             </button>
 
+            <!-- Dropdown Menu Marun Solid dengan Garis Pemisah Krem -->
             <div x-show="openMenu"
                 @click.outside="openMenu = false"
                 x-transition
                 style="display: none;"
-                class="absolute right-0 mt-2.5 w-60 rounded-2xl border-2 border-marun bg-krem shadow-lg py-2 z-50">
+                class="absolute right-0 mt-2.5 w-64 rounded-3xl bg-marun text-krem shadow-xl pt-2 pb-5 z-50 overflow-hidden">
                 @foreach($menus as $menu)
                 <a href="{{ $menu['url'] }}"
-                    class="block px-4 py-2.5 text-sm font-medium text-marun hover:bg-marun hover:text-krem transition">
+                    class="block mx-3 px-4 py-3.5 text-lg font-normal text-krem border-b border-krem/70 hover:bg-krem/10 transition text-center">
                     {{ $menu['label'] }}
                 </a>
                 @endforeach

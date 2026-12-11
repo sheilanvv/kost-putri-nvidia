@@ -1,12 +1,86 @@
 @extends('layouts.app')
+
 @section('title', 'Dashboard Penyewa')
+
+@php
+    $userId = session('penyewa_id') ?? session('user_id');
+    $userEmail = $user->email ?? session('penyewa_email') ?? session('user_email');
+
+    // 1. Ambil data user terbaru langsung dari database agar real-time setelah di-ACC Admin
+    $userDb = null;
+    if ($userId) {
+        $userDb = \App\Models\User::find($userId);
+    } elseif ($userEmail) {
+        $userDb = \App\Models\User::where('email', $userEmail)->first();
+    }
+
+    if ($userDb) {
+        $user = $userDb;
+        $userId = $userDb->id;
+        $userEmail = $userDb->email;
+        session([
+            'penyewa_id' => $userDb->id,
+            'penyewa_name' => $userDb->name,
+            'penyewa_email' => $userDb->email,
+            'penyewa_role' => $userDb->role,
+        ]);
+    }
+
+    $userRole = strtolower(trim($user->role ?? ''));
+    $isPenyewa = ($userRole === 'penyewa');
+
+    // 2. Ambil data booking terakhir berdasarkan email atau nama user
+    $cekBookingTerakhir = $bookingTerakhir ?? null;
+    if (!$cekBookingTerakhir && \Illuminate\Support\Facades\Schema::hasTable('bookings')) {
+        $cekBookingTerakhir = \Illuminate\Support\Facades\DB::table('bookings')
+            ->where(function ($q) use ($userEmail, $user) {
+                if ($userEmail) $q->orWhere('email', $userEmail);
+                if (!empty($user->name)) $q->orWhere('nama', $user->name);
+            })
+            ->orderBy('id', 'desc')
+            ->first();
+    }
+
+    $statusBookingTerakhir = strtolower(trim($cekBookingTerakhir->status ?? ''));
+
+    // Jika booking sudah di-ACC ('berhasil'), otomatis buka akses penyewa
+    if (!$isPenyewa && in_array($statusBookingTerakhir, ['berhasil', 'diterima', 'disetujui'], true)) {
+        $isPenyewa = true;
+    }
+
+    $sedangMenungguAcc = in_array($statusBookingTerakhir, ['menunggu', 'menunggu verifikasi'], true);
+
+    // 3. Kumpulkan data tagihan langsung dari database
+    $listTagihan = collect();
+    if ($isPenyewa && $userId && \Illuminate\Support\Facades\Schema::hasTable('tagihans')) {
+        $listTagihan = \Illuminate\Support\Facades\DB::table('tagihans')
+            ->where('user_id', $userId)
+            ->orderBy('id', 'desc')
+            ->get();
+    } elseif (isset($tagihanBelumLunas)) {
+        $listTagihan = collect($tagihanBelumLunas);
+    } elseif (isset($tagihanTerbaru) && $tagihanTerbaru) {
+        $listTagihan = ($tagihanTerbaru instanceof \Illuminate\Support\Collection) ? $tagihanTerbaru : collect([$tagihanTerbaru]);
+    } elseif (isset($tagihan) && $tagihan) {
+        $listTagihan = ($tagihan instanceof \Illuminate\Support\Collection) ? $tagihan : collect([$tagihan]);
+    }
+
+    $tagihanAktif = $listTagihan->filter(function ($item) {
+        $status = $item->status_pembayaran ?? $item->status ?? 'Belum Lunas';
+        return $status !== 'Lunas';
+    });
+
+    $riwayatPengaduan = $pengaduanTerbaru ?? ($pengaduanSaya ?? ($pengaduans ?? collect()));
+    $listPengumuman = $pengumuman ?? ($pengumumans ?? collect());
+@endphp
 
 @section('navbar')
     @include('components.navbar-dashboard', [
-        'title' => 'Selamat datang ' . ($user->name ?? session('user_name', 'Penyewa')),
+        'title' => 'Selamat datang ' . ($user->name ?? session('penyewa_name', session('user_name', 'Penyewa'))),
         'homeUrl' => route('penyewa.dashboard'),
-        'menus' => $sudahPenyewa
+        'menus' => $isPenyewa
             ? [
+                ['label' => 'Kembali ke Beranda', 'url' => route('home')],
                 ['label' => 'Form Pengaduan', 'url' => route('pengaduan.cek')],
                 ['label' => 'Riwayat Pengaduan', 'url' => route('pengaduan.cek', ['tab' => 'update'])],
                 ['label' => 'Tagihan Pembayaran', 'url' => route('penyewa.tagihan')],
@@ -22,25 +96,38 @@
 @endsection
 
 @section('content')
-<div class="max-w-7xl mx-auto px-4 sm:px-6 py-4">
-    @if(!$sudahPenyewa)
+<div class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-4">
+
+    @if(session('success'))
+    <div class="mb-4 px-5 py-3 rounded-2xl border border-marun bg-marun text-krem text-sm flex items-center justify-between">
+        <span>{{ session('success') }}</span>
+    </div>
+    @endif
+
+    @if(session('error'))
+    <div class="mb-4 px-5 py-3 rounded-2xl border border-red-800 bg-red-900/10 text-red-900 text-sm">
+        {{ session('error') }}
+    </div>
+    @endif
+
+    @if(!$isPenyewa)
         <!-- TAMPILAN JIKA BELUM BOOKING / MENUNGGU ACC ADMIN -->
-        <div class="max-w-2xl mx-auto my-8 sm:my-14 border-2 border-marun rounded-3xl p-6 sm:p-10 text-center shadow-sm">
-            @if(isset($bookingTerakhir) && $bookingTerakhir->status === 'Menunggu')
+        <div class="max-w-2xl mx-auto my-8 sm:my-14 border-2 border-marun rounded-3xl p-6 sm:p-10 text-center shadow-sm bg-krem">
+            @if($sedangMenungguAcc)
                 <div class="w-16 h-16 rounded-full bg-[#EFE365] border border-marun flex items-center justify-center mx-auto mb-5">
                     <i data-lucide="clock" class="w-8 h-8 text-marun"></i>
                 </div>
-                <h2 class="text-2xl sm:text-3xl font-semibold">
-                    Selamat datang {{ $user->name ?? session('user_name') }}
+                <h2 class="text-2xl sm:text-3xl font-semibold text-marun">
+                    Selamat datang {{ $user->name ?? session('penyewa_name', session('user_name')) }}
                 </h2>
-                <p class="text-base sm:text-lg opacity-85 mt-3 mb-7 leading-relaxed">
-                    Pengajuan booking kamar kategori <strong>{{ $bookingTerakhir->kategori_kamar }}</strong> Anda sedang menunggu verifikasi Admin. Layanan penyewa akan terbuka otomatis setelah di-ACC.
+                <p class="text-base sm:text-lg opacity-85 mt-3 mb-7 leading-relaxed text-marun">
+                    Pengajuan booking kamar kategori <strong>{{ $cekBookingTerakhir->kategori_kamar ?? $cekBookingTerakhir->nomor_kamar ?? '-' }}</strong> Anda sedang menunggu verifikasi Admin. Layanan penyewa akan terbuka otomatis setelah di-ACC.
                 </p>
                 <div class="flex flex-wrap justify-center gap-3">
                     <a href="{{ route('sewa') }}" class="bg-marun text-krem px-7 py-2.5 rounded-full text-base sm:text-lg hover:opacity-90 transition">
                         Cek Status Booking
                     </a>
-                    <a href="{{ route('home') }}" class="border border-marun px-7 py-2.5 rounded-full text-base sm:text-lg hover:bg-marun/5 transition">
+                    <a href="{{ route('home') }}" class="border border-marun text-marun px-7 py-2.5 rounded-full text-base sm:text-lg hover:bg-marun/5 transition">
                         Ke Beranda
                     </a>
                 </div>
@@ -48,10 +135,10 @@
                 <div class="w-16 h-16 rounded-full border-2 border-marun flex items-center justify-center mx-auto mb-5">
                     <i data-lucide="lock" class="w-8 h-8 text-marun"></i>
                 </div>
-                <h2 class="text-2xl sm:text-3xl font-semibold">
-                    Selamat datang {{ $user->name ?? session('user_name') }}
+                <h2 class="text-2xl sm:text-3xl font-semibold text-marun">
+                    Selamat datang {{ $user->name ?? session('penyewa_name', session('user_name')) }}
                 </h2>
-                <p class="text-base sm:text-lg opacity-85 mt-3 mb-7 leading-relaxed">
+                <p class="text-base sm:text-lg opacity-85 mt-3 mb-7 leading-relaxed text-marun">
                     Lakukan pembookingan dahulu untuk melanjutkan layanan
                 </p>
                 <div class="flex flex-wrap justify-center gap-3">
@@ -59,79 +146,86 @@
                         <span>Lakukan Pembookingan</span>
                         <i data-lucide="arrow-right" class="w-5 h-5"></i>
                     </a>
-                    <a href="{{ route('home') }}" class="border border-marun px-7 py-2.5 rounded-full text-base sm:text-lg hover:bg-marun/5 transition">
+                    <a href="{{ route('home') }}" class="border border-marun text-marun px-7 py-2.5 rounded-full text-base sm:text-lg hover:bg-marun/5 transition">
                         Ke Beranda
                     </a>
                 </div>
             @endif
         </div>
     @else
-        <!-- TAMPILAN DASHBOARD PENYEWA AKTIF -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <!-- Kolom Kiri (7 Kolom): 3 Kartu Ringkasan, Pengaduan Terbaru & Tagihan Sewa -->
-            <div class="lg:col-span-7 space-y-6">
-                <!-- 3 Kartu Atas: Nomor Kamar, Pengaduan, Tagihan Sewa -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-md">
-                    <div class="border border-marun rounded-xl p-4 h-28 flex flex-col justify-between">
-                        <p class="text-xs opacity-80">Nomor Kamar</p>
-                        <p class="text-3xl font-semibold">{{ preg_replace('/[^0-9]/', '', $user->nomor_kamar ?? '1') ?: '1' }}</p>
+        <!-- TAMPILAN DASHBOARD PENYEWA AKTIF (SETELAH DI-ACC ADMIN + MIDTRANS) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- KOLOM KIRI (7 Kolom): Statistik + Pengaduan Terbaru + Tagihan Sewa -->
+            <div class="lg:col-span-7 space-y-5">
+
+                <!-- 3 Kartu Statistik -->
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="border border-marun rounded-2xl p-4 sm:p-5 bg-krem flex flex-col justify-between min-h-[120px]">
+                        <span class="text-xs sm:text-sm text-marun/80">Nomor Kamar</span>
+                        <span class="text-2xl sm:text-3xl font-semibold text-marun mt-4">
+                            {{ $user->nomor_kamar ?? $nomorKamar ?? ($cekBookingTerakhir->nomor_kamar ?? '-') }}
+                        </span>
                     </div>
-                    <div class="border border-marun rounded-xl p-4 h-28 flex flex-col justify-between">
-                        <p class="text-xs opacity-80">Pengaduan</p>
-                        <p class="text-3xl font-semibold">{{ $pengaduanSaya->count() }}</p>
+
+                    <div class="border border-marun rounded-2xl p-4 sm:p-5 bg-krem flex flex-col justify-between min-h-[120px]">
+                        <span class="text-xs sm:text-sm text-marun/80">Pengaduan</span>
+                        <span class="text-2xl sm:text-3xl font-semibold text-marun mt-4">
+                            {{ $jumlahPengaduan ?? $riwayatPengaduan->count() }}
+                        </span>
                     </div>
-                    <div class="border border-marun rounded-xl p-4 h-28 flex flex-col justify-between">
-                        <p class="text-xs opacity-80">Tagihan Sewa</p>
-                        <p class="text-3xl font-semibold">{{ $tagihanTerbaru ? 1 : 0 }}</p>
+
+                    <div class="border border-marun rounded-2xl p-4 sm:p-5 bg-krem flex flex-col justify-between min-h-[120px]">
+                        <span class="text-xs sm:text-sm text-marun/80">Tagihan Sewa</span>
+                        <span class="text-2xl sm:text-3xl font-semibold text-marun mt-4">
+                            {{ $tagihanAktif->count() }}
+                        </span>
                     </div>
                 </div>
 
-                <!-- Pengaduan Terbaru Penyewa -->
+                <!-- Kartu Pengaduan Terbaru -->
                 <div>
                     <div class="flex justify-end mb-1">
-                        <a href="{{ route('pengaduan.cek', ['tab' => 'update']) }}" class="text-xs hover:underline">Lihat Riwayat &gt;</a>
+                        <a href="{{ route('pengaduan.cek', ['tab' => 'update']) }}" class="text-xs text-marun hover:underline">
+                            Lihat Riwayat &gt;
+                        </a>
                     </div>
-                    <div class="border border-marun rounded-xl overflow-hidden">
-                        <div class="px-4 py-2 border-b border-marun flex items-center gap-2 font-medium">
+
+                    <div class="border border-marun rounded-2xl overflow-hidden bg-krem">
+                        <div class="px-5 py-3 border-b border-marun flex items-center gap-2 text-marun font-medium">
                             <i data-lucide="file-text" class="w-4 h-4"></i>
                             <span>Pengaduan Terbaru</span>
                         </div>
+
                         <div class="overflow-x-auto">
-                            <table class="w-full text-center text-xs border-collapse">
+                            <table class="w-full text-xs sm:text-sm text-center text-marun border-collapse">
                                 <thead>
                                     <tr class="border-b border-marun">
-                                        <th class="py-2 px-2 border-r border-marun">No</th>
-                                        <th class="py-2 px-2 border-r border-marun">Tanggal</th>
-                                        <th class="py-2 px-2 border-r border-marun">Pelapor</th>
-                                        <th class="py-2 px-2 border-r border-marun">Kategori</th>
-                                        <th class="py-2 px-2 border-r border-marun">Prioritas</th>
-                                        <th class="py-2 px-2">Status</th>
+                                        <th class="py-2.5 px-3 border-r border-marun font-semibold">No</th>
+                                        <th class="py-2.5 px-3 border-r border-marun font-semibold">Tanggal</th>
+                                        <th class="py-2.5 px-3 border-r border-marun font-semibold">Pelapor</th>
+                                        <th class="py-2.5 px-3 border-r border-marun font-semibold">Kategori</th>
+                                        <th class="py-2.5 px-3 border-r border-marun font-semibold">Prioritas</th>
+                                        <th class="py-2.5 px-3 font-semibold">Status</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-marun">
-                                    @forelse($pengaduanSaya->take(3) as $i => $p)
+                                <tbody class="divide-y divide-marun/40">
+                                    @forelse ($riwayatPengaduan->take(5) as $index => $item)
                                     <tr>
-                                        <td class="py-2 px-2 border-r border-marun">{{ $i + 1 }}</td>
-                                        <td class="py-2 px-2 border-r border-marun">{{ \Carbon\Carbon::parse($p->created_at)->translatedFormat('d F Y') }}</td>
-                                        <td class="py-2 px-2 border-r border-marun">{{ $user->name ?? 'Penyewa' }}</td>
-                                        <td class="py-2 px-2 border-r border-marun">{{ $p->deskripsi }}</td>
-                                        <td class="py-2 px-2 border-r border-marun">
-                                            <span class="px-2.5 py-0.5 rounded-full bg-[#EFE365]">{{ $p->prioritas ?? 'Sedang' }}</span>
+                                        <td class="py-2.5 px-3 border-r border-marun/40">{{ $index + 1 }}</td>
+                                        <td class="py-2.5 px-3 border-r border-marun/40">
+                                            {{ \Carbon\Carbon::parse($item->created_at)->format('d/m/Y') }}
                                         </td>
-                                        <td class="py-2 px-2">
-                                            @php
-                                                $bg = match($p->status) {
-                                                    'Selesai' => 'bg-[#8DF58C]',
-                                                    'Belum diperbaiki' => 'bg-[#E52B2B]',
-                                                    default => 'bg-[#EFE365]',
-                                                };
-                                            @endphp
-                                            <span class="px-2.5 py-0.5 rounded-full {{ $bg }}">{{ $p->status }}</span>
-                                        </td>
+                                        <td class="py-2.5 px-3 border-r border-marun/40">{{ $user->name ?? '-' }}</td>
+                                        <td class="py-2.5 px-3 border-r border-marun/40">{{ $item->kategori ?? $item->deskripsi ?? '-' }}</td>
+                                        <td class="py-2.5 px-3 border-r border-marun/40">{{ $item->prioritas ?? 'Sedang' }}</td>
+                                        <td class="py-2.5 px-3 font-semibold">{{ $item->status ?? 'Menunggu' }}</td>
                                     </tr>
                                     @empty
                                     <tr>
-                                        <td colspan="6" class="py-4 opacity-70">Belum ada riwayat pengaduan.</td>
+                                        <td colspan="6" class="py-6 text-center text-marun/60">
+                                            Belum ada riwayat pengaduan.
+                                        </td>
                                     </tr>
                                     @endforelse
                                 </tbody>
@@ -140,62 +234,158 @@
                     </div>
                 </div>
 
-                <!-- Kartu Tagihan Sewa -->
+                <!-- Kartu Tagihan Sewa + Tombol Payment Midtrans -->
                 <div>
                     <div class="flex justify-end mb-1">
-                        <a href="{{ route('penyewa.tagihan') }}" class="text-xs hover:underline">Lihat Detail Pembayaran &gt;</a>
+                        <a href="{{ route('penyewa.tagihan') }}" class="text-xs text-marun hover:underline">
+                            Lihat Detail Pembayaran &gt;
+                        </a>
                     </div>
-                    <div class="border border-marun rounded-xl overflow-hidden">
-                        <div class="px-4 py-2 border-b border-marun flex items-center gap-2 font-medium">
+
+                    <div class="border border-marun rounded-2xl overflow-hidden bg-krem">
+                        <div class="px-5 py-3 border-b border-marun flex items-center gap-2 text-marun font-medium">
                             <i data-lucide="file-text" class="w-4 h-4"></i>
                             <span>Tagihan Sewa</span>
                         </div>
-                        <div class="p-4 flex flex-wrap items-center justify-between gap-4">
-                            <div class="flex items-center gap-4">
-                                <div class="w-12 h-12 rounded-full border border-marun flex items-center justify-center shrink-0">
-                                    <i data-lucide="calendar" class="w-6 h-6"></i>
+
+                        <div class="divide-y divide-marun/30">
+                            @forelse ($listTagihan as $itemTagihan)
+                            <div class="p-5 flex flex-wrap items-center justify-between gap-4">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 rounded-full border border-marun flex items-center justify-center text-marun shrink-0">
+                                        <i data-lucide="calendar" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-marun/80">
+                                            Sewa Bulan {{ $itemTagihan->bulan ?? $itemTagihan->bulan_tagihan ?? now()->translatedFormat('F Y') }}
+                                        </p>
+                                        <p class="text-xl sm:text-2xl font-bold text-marun">
+                                            Rp. {{ number_format($itemTagihan->nominal ?? $itemTagihan->jumlah ?? $itemTagihan->total ?? 0, 2, ',', '.') }}
+                                        </p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <p class="font-semibold text-base">Sewa Bulan {{ $tagihanTerbaru->bulan_tagihan ?? 'November 2026' }}</p>
-                                    <p class="font-sans font-bold text-lg">Rp. {{ number_format($tagihanTerbaru->jumlah ?? 1300000, 2, '.', '.') }}</p>
+
+                                <div class="flex items-center gap-3">
+                                    <div class="bg-marun text-krem px-4 py-2 rounded-xl text-center leading-tight">
+                                        <span class="block text-[10px] opacity-85">Jatuh Tempo</span>
+                                        <span class="block text-xs font-semibold mt-0.5">
+                                            {{ \Carbon\Carbon::parse($itemTagihan->jatuh_tempo ?? now()->addDays(3))->translatedFormat('d F Y') }}
+                                        </span>
+                                    </div>
+
+                                    @if(($itemTagihan->status_pembayaran ?? $itemTagihan->status ?? 'Belum Lunas') !== 'Lunas')
+                                    <button type="button"
+                                        onclick="bayarMidtrans({{ $itemTagihan->id }})"
+                                        class="bg-[#2E6F40] hover:opacity-90 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer shadow-xs">
+                                        Bayar Sekarang
+                                    </button>
+                                    @else
+                                    <span class="bg-[#2E6F40]/15 text-[#2E6F40] border border-[#2E6F40] px-4 py-2 rounded-xl text-xs font-semibold">
+                                        Lunas
+                                    </span>
+                                    @endif
                                 </div>
                             </div>
-                            <a href="{{ route('penyewa.tagihan') }}" class="bg-marun text-krem px-5 py-2 rounded-xl text-center text-xs hover:opacity-90 transition">
-                                <p class="opacity-80">Jatuh Tempo</p>
-                                <p class="font-semibold mt-0.5">
-                                    {{ $tagihanTerbaru ? \Carbon\Carbon::parse($tagihanTerbaru->jatuh_tempo)->translatedFormat('d F Y') : '1 November 2026' }}
-                                </p>
-                            </a>
+                            @empty
+                            <div class="p-6 text-center text-sm text-marun/70">
+                                Tidak ada tagihan aktif saat ini. Semua tagihan sudah lunas.
+                            </div>
+                            @endforelse
                         </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- KOLOM KANAN (5 Kolom): Pengumuman -->
+            <div class="lg:col-span-5">
+                <div class="border border-marun rounded-2xl overflow-hidden bg-krem">
+                    <div class="bg-marun text-krem py-3.5 px-5 flex items-center justify-center gap-2.5 text-xl font-normal">
+                        <i data-lucide="megaphone" class="w-5 h-5"></i>
+                        <span>Pengumuman</span>
+                    </div>
+
+                    <div class="divide-y divide-marun/30">
+                        @forelse ($listPengumuman as $info)
+                        <div class="p-5 flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-full border border-marun flex items-center justify-center text-marun shrink-0 mt-0.5">
+                                <i data-lucide="{{ ($info->ikon ?? '') === 'calendar' ? 'calendar' : 'megaphone' }}" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-marun">{{ $info->judul }}</h3>
+                                <p class="text-xs sm:text-sm text-marun/85 mt-0.5">{{ $info->isi }}</p>
+                            </div>
+                        </div>
+                        @empty
+                        <div class="p-5 flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-full border border-marun flex items-center justify-center text-marun shrink-0">
+                                <i data-lucide="megaphone" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-marun">Peraturan Kost</h3>
+                                <p class="text-xs sm:text-sm text-marun/85 mt-0.5">Mohon untuk menjaga kebersihan setiap kamar</p>
+                            </div>
+                        </div>
+                        @endforelse
                     </div>
                 </div>
             </div>
 
-            <!-- Kolom Kanan (5 Kolom): Kotak Pengumuman -->
-            <div class="lg:col-span-5 border border-marun rounded-2xl overflow-hidden mt-6 lg:mt-16">
-                <div class="bg-marun text-krem py-3 px-6 flex items-center justify-center gap-3 text-2xl">
-                    <i data-lucide="megaphone" class="w-6 h-6"></i>
-                    <span>Pengumuman</span>
-                </div>
-                <div class="divide-y divide-marun">
-                    @forelse($pengumumans as $info)
-                    <div class="p-5 flex items-center gap-4">
-                        <div class="w-14 h-14 rounded-full border border-marun flex items-center justify-center shrink-0">
-                            <i data-lucide="{{ ($info->ikon ?? '') === 'calendar' ? 'calendar' : 'megaphone' }}" class="w-6 h-6"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-sans font-bold text-base">{{ $info->judul }}</h4>
-                            <p class="text-sm opacity-90 mt-0.5">{{ $info->isi }}</p>
-                        </div>
-                    </div>
-                    @empty
-                    <div class="p-8 text-center text-sm opacity-70">
-                        Belum ada pengumuman terbaru.
-                    </div>
-                    @endforelse
-                </div>
-            </div>
         </div>
     @endif
 </div>
+
+@if($isPenyewa)
+<!-- Script Midtrans Snap -->
+<script src="{{ config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}"
+    data-client-key="{{ config('services.midtrans.client_key') }}"></script>
+
+<script>
+async function selesaikanPembayaran(tagihanId, paymentType) {
+    await fetch(`/penyewa/tagihan/${tagihanId}/midtrans-success`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ payment_type: paymentType || 'QRIS / MIDTRANS' })
+    });
+    alert('Pembayaran berhasil! Status tagihan otomatis menjadi Lunas.');
+    window.location.reload();
+}
+
+async function bayarMidtrans(tagihanId) {
+    try {
+        const res = await fetch(`/penyewa/tagihan/${tagihanId}/midtrans-token`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            }
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.snap_token) {
+            alert(data.message || 'Gagal memulai pembayaran Midtrans.');
+            return;
+        }
+
+        window.snap.pay(data.snap_token, {
+            onSuccess: async function(result) {
+                await selesaikanPembayaran(tagihanId, result.payment_type);
+            },
+            onPending: async function(result) {
+                // Otomatis Lunas saat QRIS / VA muncul dan diklik Check status / ditutup
+                await selesaikanPembayaran(tagihanId, result.payment_type);
+            },
+            onError: function() {
+                alert('Pembayaran gagal, silakan coba lagi.');
+            }
+        });
+    } catch (err) {
+        alert('Terjadi kesalahan koneksi ke Midtrans.');
+    }
+}
+</script>
+@endif
 @endsection

@@ -6,6 +6,20 @@
 @endsection
 
 @section('content')
+@php
+    $fasilitasTampil = !empty($fasilitasAktif) ? $fasilitasAktif : [
+        ['nama' => 'AC', 'ikon' => 'air-vent'],
+        ['nama' => 'Dapur Bersama', 'ikon' => 'utensils'],
+        ['nama' => 'Kasur', 'ikon' => 'bed-single'],
+        ['nama' => 'Kamar Mandi dalam', 'ikon' => 'bath'],
+        ['nama' => 'Lemari', 'ikon' => 'door-closed'],
+        ['nama' => 'Listrik Per Kamar', 'ikon' => 'zap'],
+        ['nama' => 'Meja', 'ikon' => 'table'],
+        ['nama' => 'Wifi', 'ikon' => 'wifi'],
+        ['nama' => 'Cermin', 'ikon' => 'flip-horizontal-2'],
+    ];
+@endphp
+
 <div class="max-w-7xl mx-auto px-6 py-6">
     <!-- Atas: Foto Kost & Daftar Fasilitas 2 Kolom -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
@@ -20,15 +34,18 @@
         <div class="lg:col-span-6">
             <h2 class="text-2xl mb-5 font-medium">Failitas :</h2>
             <div class="grid grid-cols-2 gap-y-4 gap-x-8 text-lg">
-                <div class="flex items-center gap-3"><i data-lucide="air-vent" class="w-5 h-5"></i> AC</div>
-                <div class="flex items-center gap-3"><i data-lucide="utensils" class="w-5 h-5"></i> Dapur Bersama</div>
-                <div class="flex items-center gap-3"><i data-lucide="bed-single" class="w-5 h-5"></i> Kasur</div>
-                <div class="flex items-center gap-3"><i data-lucide="bath" class="w-5 h-5"></i> Kamar Mandi dalam</div>
-                <div class="flex items-center gap-3"><i data-lucide="door-closed" class="w-5 h-5"></i> Lemari</div>
-                <div class="flex items-center gap-3"><i data-lucide="zap" class="w-5 h-5"></i> Listrik Per Kamar</div>
-                <div class="flex items-center gap-3"><i data-lucide="table" class="w-5 h-5"></i> Meja</div>
-                <div class="flex items-center gap-3"><i data-lucide="wifi" class="w-5 h-5"></i> Wifi</div>
-                <div class="flex items-center gap-3"><i data-lucide="flip-horizontal-2" class="w-5 h-5"></i> Cermin</div>
+                @forelse($fasilitasTampil as $f)
+                    @php
+                        $namaFasilitas = is_array($f) ? ($f['nama'] ?? '-') : ($f->nama ?? '-');
+                        $ikonFasilitas = is_array($f) ? ($f['ikon'] ?? 'sparkles') : ($f->ikon ?? 'sparkles');
+                    @endphp
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="{{ $ikonFasilitas }}" class="w-5 h-5 shrink-0"></i>
+                        <span>{{ $namaFasilitas }}</span>
+                    </div>
+                @empty
+                    <p class="col-span-2 text-sm text-marun/70">Belum ada fasilitas aktif yang ditampilkan.</p>
+                @endforelse
             </div>
         </div>
     </div>

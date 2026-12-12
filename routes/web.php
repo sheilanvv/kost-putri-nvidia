@@ -27,12 +27,27 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/', [KostController::class, 'adminDashboard'])->name('dashboard');
     Route::get('/pengguna', [KostController::class, 'adminPengguna'])->name('pengguna');
+    Route::post('/pengguna', [KostController::class, 'storePenggunaAdmin'])->name('pengguna.store');
+    Route::put('/pengguna/{id}', [KostController::class, 'updatePenggunaAdmin'])->name('pengaduan.update');
     Route::get('/pengaduan', [KostController::class, 'adminPengaduan'])->name('pengaduan');
     Route::get('/transaksi', [KostController::class, 'adminTransaksi'])->name('transaksi');
 
     Route::get('/booking', [KostController::class, 'adminBooking'])->name('booking');
     Route::post('/booking/{id}/approve', [KostController::class, 'approveBooking'])->name('booking.approve');
     Route::post('/booking/{id}/reject', [KostController::class, 'rejectBooking'])->name('booking.reject');
+
+    // Kelola Fasilitas, Kategori Kerusakan & Ketersediaan Kamar Kost (Admin)
+    Route::get('/kelola-kost', [KostController::class, 'adminKelolaKost'])->name('kelola_kost');
+
+    Route::post('/fasilitas', [KostController::class, 'storeFasilitasKost'])->name('fasilitas.store');
+    Route::put('/fasilitas/{id}', [KostController::class, 'updateFasilitasKost'])->name('fasilitas.update');
+    Route::delete('/fasilitas/{id}', [KostController::class, 'destroyFasilitasKost'])->name('fasilitas.destroy');
+
+    Route::post('/kategori-kerusakan', [KostController::class, 'storeKategoriKerusakan'])->name('kategori_kerusakan.store');
+    Route::put('/kategori-kerusakan/{id}', [KostController::class, 'updateKategoriKerusakan'])->name('kategori_kerusakan.update');
+    Route::delete('/kategori-kerusakan/{id}', [KostController::class, 'destroyKategoriKerusakan'])->name('kategori_kerusakan.destroy');
+
+    Route::put('/kamar/{nomorKamar}', [KostController::class, 'updateKamarKost'])->name('kamar.update');
 
     // Kelola Pengumuman & Pesan Khusus (Admin)
     Route::get('/pengumuman', [KostController::class, 'adminPengumuman'])->name('pengumuman');

@@ -46,8 +46,8 @@
 
     $kamarTerpakai = array_unique(array_merge($kamarUser, $kamarBooking));
 
-    // Daftar lengkap 13 kamar (Kamar 1-6 Bawah, Kamar 7-13 Atas)
-    $semuaKamar = [
+    // Daftar lengkap 13 kamar (Kamar 1-6 Bawah, Kamar 7-13 Atas) dengan status tersedia / tidak tersedia
+    $daftarKamar = collect([
         ['nomor' => 'Kamar 1',  'kategori' => 'Kamar bawah'],
         ['nomor' => 'Kamar 2',  'kategori' => 'Kamar bawah'],
         ['nomor' => 'Kamar 3',  'kategori' => 'Kamar bawah'],
@@ -61,12 +61,24 @@
         ['nomor' => 'Kamar 11', 'kategori' => 'Kamar atas'],
         ['nomor' => 'Kamar 12', 'kategori' => 'Kamar atas'],
         ['nomor' => 'Kamar 13', 'kategori' => 'Kamar atas'],
-    ];
+    ])->map(function ($item) use ($kamarTerpakai) {
+        $tersedia = !in_array(strtolower($item['nomor']), $kamarTerpakai, true);
+        $item['tersedia'] = $tersedia;
+        $item['keterangan'] = $tersedia ? 'Tersedia' : 'Tidak tersedia';
+        return $item;
+    })->values()->toArray();
 
-    // Filter: kamar yang sudah terisi otomatis hilang dari daftar
-    $kamarTersedia = array_values(array_filter($semuaKamar, function ($item) use ($kamarTerpakai) {
-        return !in_array(strtolower($item['nomor']), $kamarTerpakai, true);
-    }));
+    $fasilitasSewa = !empty($fasilitasAktif) ? $fasilitasAktif : [
+        ['nama' => 'AC', 'ikon' => 'air-vent'],
+        ['nama' => 'Dapur Bersama', 'ikon' => 'utensils'],
+        ['nama' => 'Kasur', 'ikon' => 'bed-single'],
+        ['nama' => 'Kamar Mandi dalam', 'ikon' => 'bath'],
+        ['nama' => 'Lemari', 'ikon' => 'door-closed'],
+        ['nama' => 'Listrik Per Kamar', 'ikon' => 'zap'],
+        ['nama' => 'Meja', 'ikon' => 'table'],
+        ['nama' => 'Wifi', 'ikon' => 'wifi'],
+        ['nama' => 'Cermin', 'ikon' => 'flip-horizontal-2'],
+    ];
 @endphp
 
 <div class="max-w-7xl mx-auto px-6 py-8" x-data="{
@@ -170,47 +182,53 @@
                         </button>
 
                         <div x-show="openKategori" @click.away="openKategori = false" style="display: none;"
-                            class="absolute left-0 mt-1 w-full min-w-[300px] max-h-72 overflow-y-auto bg-krem border border-marun rounded-xl shadow-lg z-20">
-                            
+                            class="absolute left-0 mt-1 w-full min-w-[320px] max-h-80 overflow-y-auto bg-krem border border-marun rounded-xl shadow-lg z-20 font-sans">
+
                             <!-- Grup Kamar Bawah (Kamar 1 - 6) -->
-                            <div class="px-4 py-1.5 bg-marun/10 text-xs font-sans font-bold uppercase tracking-wider text-marun border-b border-marun/30">
+                            <div class="px-4 py-1.5 bg-marun/10 text-xs font-bold uppercase tracking-wider text-marun border-b border-marun/30">
                                 Kamar Bawah (Kamar 1 – 6)
                             </div>
-                            @php $adaBawah = false; @endphp
-                            @foreach($kamarTersedia as $km)
+                            @foreach($daftarKamar as $km)
                                 @if($km['kategori'] === 'Kamar bawah')
-                                    @php $adaBawah = true; @endphp
-                                    <button type="button"
-                                        @click="kategori = '{{ $km['kategori'] }}'; nomorKamar = '{{ $km['nomor'] }}'; labelPilihan = '{{ $km['nomor'] }} ({{ $km['kategori'] }})'; openKategori = false"
-                                        class="w-full text-left px-4 py-2.5 text-lg border-b border-marun/20 hover:bg-marun hover:text-krem transition flex justify-between items-center">
-                                        <span>{{ $km['nomor'] }}</span>
-                                        <span class="text-xs opacity-75">Kamar bawah</span>
-                                    </button>
+                                    @if($km['tersedia'])
+                                        <button type="button"
+                                            @click="kategori = '{{ $km['kategori'] }}'; nomorKamar = '{{ $km['nomor'] }}'; labelPilihan = '{{ $km['nomor'] }} ({{ $km['kategori'] }})'; openKategori = false"
+                                            class="w-full text-left px-4 py-2.5 text-base border-b border-marun/20 hover:bg-marun hover:text-krem transition flex justify-between items-center cursor-pointer">
+                                            <span class="font-medium">{{ $km['nomor'] }} <span class="text-xs opacity-75">({{ $km['kategori'] }})</span></span>
+                                            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Tersedia</span>
+                                        </button>
+                                    @else
+                                        <div aria-disabled="true"
+                                            class="w-full text-left px-4 py-2.5 text-base border-b border-gray-300 bg-gray-200/90 text-gray-400 cursor-not-allowed select-none flex justify-between items-center">
+                                            <span>{{ $km['nomor'] }} <span class="text-xs">({{ $km['kategori'] }})</span></span>
+                                            <span class="text-xs px-2 py-0.5 rounded-full bg-gray-300 text-gray-500 font-medium">Tidak tersedia</span>
+                                        </div>
+                                    @endif
                                 @endif
                             @endforeach
-                            @if(!$adaBawah)
-                                <div class="px-4 py-2.5 text-sm opacity-60 font-sans border-b border-marun/20">Semua kamar bawah sudah terisi</div>
-                            @endif
 
                             <!-- Grup Kamar Atas (Kamar 7 - 13) -->
-                            <div class="px-4 py-1.5 bg-marun/10 text-xs font-sans font-bold uppercase tracking-wider text-marun border-b border-marun/30">
+                            <div class="px-4 py-1.5 bg-marun/10 text-xs font-bold uppercase tracking-wider text-marun border-b border-marun/30">
                                 Kamar Atas (Kamar 7 – 13)
                             </div>
-                            @php $adaAtas = false; @endphp
-                            @foreach($kamarTersedia as $km)
+                            @foreach($daftarKamar as $km)
                                 @if($km['kategori'] === 'Kamar atas')
-                                    @php $adaAtas = true; @endphp
-                                    <button type="button"
-                                        @click="kategori = '{{ $km['kategori'] }}'; nomorKamar = '{{ $km['nomor'] }}'; labelPilihan = '{{ $km['nomor'] }} ({{ $km['kategori'] }})'; openKategori = false"
-                                        class="w-full text-left px-4 py-2.5 text-lg border-b border-marun/20 hover:bg-marun hover:text-krem transition flex justify-between items-center">
-                                        <span>{{ $km['nomor'] }}</span>
-                                        <span class="text-xs opacity-75">Kamar atas</span>
-                                    </button>
+                                    @if($km['tersedia'])
+                                        <button type="button"
+                                            @click="kategori = '{{ $km['kategori'] }}'; nomorKamar = '{{ $km['nomor'] }}'; labelPilihan = '{{ $km['nomor'] }} ({{ $km['kategori'] }})'; openKategori = false"
+                                            class="w-full text-left px-4 py-2.5 text-base border-b border-marun/20 hover:bg-marun hover:text-krem transition flex justify-between items-center cursor-pointer">
+                                            <span class="font-medium">{{ $km['nomor'] }} <span class="text-xs opacity-75">({{ $km['kategori'] }})</span></span>
+                                            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Tersedia</span>
+                                        </button>
+                                    @else
+                                        <div aria-disabled="true"
+                                            class="w-full text-left px-4 py-2.5 text-base border-b border-gray-300 bg-gray-200/90 text-gray-400 cursor-not-allowed select-none flex justify-between items-center">
+                                            <span>{{ $km['nomor'] }} <span class="text-xs">({{ $km['kategori'] }})</span></span>
+                                            <span class="text-xs px-2 py-0.5 rounded-full bg-gray-300 text-gray-500 font-medium">Tidak tersedia</span>
+                                        </div>
+                                    @endif
                                 @endif
                             @endforeach
-                            @if(!$adaAtas)
-                                <div class="px-4 py-2.5 text-sm opacity-60 font-sans">Semua kamar atas sudah terisi</div>
-                            @endif
                         </div>
                     </div>
 
@@ -251,22 +269,24 @@
             <div class="mt-8">
                 <h3 class="text-2xl mb-4">Fasilitas :</h3>
                 <div class="grid grid-cols-2 gap-y-4 gap-x-6 text-lg">
-                    <div class="flex items-center gap-3"><i data-lucide="air-vent" class="w-5 h-5"></i> AC</div>
-                    <div class="flex items-center gap-3"><i data-lucide="utensils" class="w-5 h-5"></i> Dapur Bersama</div>
-                    <div class="flex items-center gap-3"><i data-lucide="bed-single" class="w-5 h-5"></i> Kasur</div>
-                    <div class="flex items-center gap-3"><i data-lucide="bath" class="w-5 h-5"></i> Kamar Mandi dalam</div>
-                    <div class="flex items-center gap-3"><i data-lucide="door-closed" class="w-5 h-5"></i> Lemari</div>
-                    <div class="flex items-center gap-3"><i data-lucide="zap" class="w-5 h-5"></i> Listrik Per Kamar</div>
-                    <div class="flex items-center gap-3"><i data-lucide="table" class="w-5 h-5"></i> Meja</div>
-                    <div class="flex items-center gap-3"><i data-lucide="wifi" class="w-5 h-5"></i> Wifi</div>
-                    <div class="flex items-center gap-3"><i data-lucide="flip-horizontal-2" class="w-5 h-5"></i> Cermin</div>
+                    @forelse($fasilitasSewa as $f)
+                        @php
+                            $namaFasilitas = is_array($f) ? ($f['nama'] ?? '-') : ($f->nama ?? '-');
+                            $ikonFasilitas = is_array($f) ? ($f['ikon'] ?? 'sparkles') : ($f->ikon ?? 'sparkles');
+                        @endphp
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="{{ $ikonFasilitas }}" class="w-5 h-5 shrink-0"></i>
+                            <span>{{ $namaFasilitas }}</span>
+                        </div>
+                    @empty
+                        <p class="col-span-2 text-sm text-marun/70">Belum ada fasilitas aktif yang ditampilkan.</p>
+                    @endforelse
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Modal Form Pengajuan Booking (Pembayaran via Midtrans setelah di-ACC Admin) -->
-     
     <div x-show="openBooking" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" style="display: none;">
         <div class="bg-krem border-2 border-marun rounded-2xl max-w-md w-full p-6 shadow-2xl">
             <h3 class="text-3xl font-semibold mb-4">Formulir Pengajuan Sewa</h3>
@@ -284,19 +304,36 @@
                     <label class="block mb-1">Email</label>
                     <input type="email" name="email" value="{{ old('email', $emailLogin ?? session('last_booking_email')) }}" required class="w-full bg-transparent border border-marun rounded-lg px-3 py-2">
                 </div>
-                <div>
+                <div class="relative" x-data="{ openModalKamar: false }">
                     <label class="block mb-1">Kategori dan Pilih Kamar</label>
                     <input type="hidden" name="kategori_kamar" :value="kategori">
-                    <select name="nomor_kamar" x-model="nomorKamar" required
-                        @change="kategori = $event.target.options[$event.target.selectedIndex].dataset.kategori || ''"
-                        class="w-full bg-krem border border-marun rounded-lg px-3 py-2">
-                        <option value="">-- Kategori dan Pilih Kamar --</option>
-                        @foreach($kamarTersedia as $km)
-                            <option value="{{ $km['nomor'] }}" data-kategori="{{ $km['kategori'] }}">
-                                {{ $km['nomor'] }} - {{ $km['kategori'] }}
-                            </option>
+                    <input type="hidden" name="nomor_kamar" :value="nomorKamar" required>
+
+                    <button type="button" @click="openModalKamar = !openModalKamar"
+                        class="w-full bg-krem border border-marun rounded-lg px-3 py-2 text-left flex items-center justify-between">
+                        <span x-text="nomorKamar ? (nomorKamar + (kategori ? ' - ' + kategori : '') + ' (Tersedia)') : '-- Kategori dan Pilih Kamar --'"></span>
+                        <span class="text-xs">▼</span>
+                    </button>
+
+                    <div x-show="openModalKamar" @click.away="openModalKamar = false" style="display: none;"
+                        class="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-krem border border-marun rounded-xl shadow-lg z-30 font-sans text-base">
+                        @foreach($daftarKamar as $km)
+                            @if($km['tersedia'])
+                                <button type="button"
+                                    @click="nomorKamar = '{{ $km['nomor'] }}'; kategori = '{{ $km['kategori'] }}'; labelPilihan = '{{ $km['nomor'] }} ({{ $km['kategori'] }})'; openModalKamar = false"
+                                    class="w-full text-left px-3.5 py-2 border-b border-marun/20 hover:bg-marun hover:text-krem transition flex justify-between items-center cursor-pointer">
+                                    <span>{{ $km['nomor'] }} - {{ $km['kategori'] }}</span>
+                                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Tersedia</span>
+                                </button>
+                            @else
+                                <div aria-disabled="true"
+                                    class="w-full text-left px-3.5 py-2 border-b border-gray-300 bg-gray-200 text-gray-400 cursor-not-allowed select-none flex justify-between items-center">
+                                    <span>{{ $km['nomor'] }} - {{ $km['kategori'] }}</span>
+                                    <span class="text-xs px-2 py-0.5 rounded-full bg-gray-300 text-gray-500 font-medium">Tidak tersedia</span>
+                                </div>
+                            @endif
                         @endforeach
-                    </select>
+                    </div>
                 </div>
                 <p class="text-xs text-marun/80 font-sans">
 - Pembayaran sewa (Rp 1.300.000/bulan) dapat dilakukan melalui Midtrans di Dashboard Penyewa setelah pengajuan Anda di-ACC Admin.

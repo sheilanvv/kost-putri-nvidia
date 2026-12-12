@@ -19,6 +19,41 @@
 @endsection
 
 @section('content')
+@php
+    $idPenyewaLogin = session('penyewa_id') ?? session('user_id');
+    $penyewaAktif = $user ?? ($idPenyewaLogin ? \Illuminate\Support\Facades\DB::table('users')->where('id', $idPenyewaLogin)->first() : null);
+
+    $namaPelaporLogin = $penyewaAktif->name
+        ?? $penyewaAktif->nama
+        ?? session('penyewa_name')
+        ?? session('user_name')
+        ?? 'Penyewa';
+
+    $nomorKamarLogin = $penyewaAktif->nomor_kamar
+        ?? session('penyewa_kamar')
+        ?? '-';
+
+    $listKategoriKerusakan = !empty($kategoriKerusakan) ? $kategoriKerusakan : [
+        ['nama' => 'Listrik & Lampu', 'prioritas_default' => 'Tinggi', 'keterangan' => 'Mati lampu, saklar, stopkontak, atau MCB'],
+        ['nama' => 'Air & Sanitasi', 'prioritas_default' => 'Tinggi', 'keterangan' => 'Kran bocor, air mati/kecil, saluran air, WC/shower'],
+        ['nama' => 'Furniture & Kamar', 'prioritas_default' => 'Sedang', 'keterangan' => 'Pintu/kunci, lemari, ranjang, meja, jendela'],
+        ['nama' => 'AC / Kipas / Elektronik', 'prioritas_default' => 'Sedang', 'keterangan' => 'Pendingin ruangan atau perangkat elektronik'],
+        ['nama' => 'Kebersihan & Lingkungan', 'prioritas_default' => 'Rendah', 'keterangan' => 'Kebersihan area bersama atau lingkungan kost'],
+    ];
+
+    $petaPrioritasKategori = [];
+    foreach ($listKategoriKerusakan as $kat) {
+        $namaKat = trim((string) ($kat['nama'] ?? ''));
+        if ($namaKat !== '') {
+            $petaPrioritasKategori[$namaKat] = $kat['prioritas_default'] ?? 'Sedang';
+        }
+    }
+    $petaPrioritasKategori['Lainnya'] = 'Sedang';
+
+    $kategoriTerpilihAwal = old('kategori', array_key_first($petaPrioritasKategori) ?? 'Lainnya');
+    $prioritasAwal = $petaPrioritasKategori[$kategoriTerpilihAwal] ?? 'Sedang';
+@endphp
+
 <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-4">
 
     @if(session('success'))
@@ -53,50 +88,90 @@
                 <span>Ajukan Keluhan / Kerusakan Fasilitas</span>
             </div>
 
-            <form action="{{ route('pengaduan.store') }}" method="POST" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-5 text-marun">
+            <form action="{{ route('pengaduan.store') }}" method="POST" enctype="multipart/form-data"
+                x-data="{
+                    petaPrioritas: @js($petaPrioritasKategori),
+                    kategori: @js($kategoriTerpilihAwal),
+                    prioritas: @js($prioritasAwal),
+                    labelPrioritas(nilai) {
+                        if (nilai === 'Tinggi') return 'Tinggi (Darurat / Segera)';
+                        if (nilai === 'Rendah') return 'Rendah (Tidak Mendesak)';
+                        return 'Sedang (Perlu Penanganan)';
+                    },
+                    sinkronPrioritas() {
+                        this.prioritas = this.petaPrioritas[this.kategori] ?? 'Sedang';
+                    }
+                }"
+                class="p-6 sm:p-8 space-y-5 text-marun">
                 @csrf
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                         <label class="block text-sm font-medium mb-1.5">Nama Pelapor</label>
-                        <input type="text" value="{{ $user->name ?? session('penyewa_name', 'Penyewa') }}" readonly
-                            class="w-full px-4 py-2.5 rounded-xl border border-marun/50 bg-marun/5 text-marun/80 text-sm">
+                        <input type="text"
+                            name="pelapor"
+                            value="{{ $namaPelaporLogin }}"
+                            readonly
+                            aria-readonly="true"
+                            class="w-full px-4 py-2.5 rounded-xl border border-marun/50 bg-marun/10 text-marun/80 text-sm cursor-not-allowed select-none focus:outline-none">
                     </div>
                     <div>
                         <label class="block text-sm font-medium mb-1.5">Nomor Kamar</label>
-                        <input type="text" value="{{ $user->nomor_kamar ?? 'Kamar 1' }}" readonly
-                            class="w-full px-4 py-2.5 rounded-xl border border-marun/50 bg-marun/5 text-marun/80 text-sm">
+                        <input type="text"
+                            name="nomor_kamar"
+                            value="{{ $nomorKamarLogin }}"
+                            readonly
+                            aria-readonly="true"
+                            class="w-full px-4 py-2.5 rounded-xl border border-marun/50 bg-marun/10 text-marun/80 text-sm cursor-not-allowed select-none focus:outline-none">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                         <label class="block text-sm font-medium mb-1.5">Kategori Kerusakan</label>
-                        <select name="kategori" required
+                        <select name="kategori" x-model="kategori" @change="sinkronPrioritas()" required
                             class="w-full px-4 py-2.5 rounded-xl border border-marun bg-krem text-marun text-sm focus:outline-none">
-                            <option value="Fasilitas Kamar">Fasilitas Kamar (Kasur, Lemari, Pintu, Jendela)</option>
-                            <option value="Kamar Mandi & Air">Kamar Mandi &amp; Saluran Air</option>
-                            <option value="Listrik & AC">Listrik, Lampu &amp; AC</option>
-                            <option value="WiFi & Internet">WiFi &amp; Internet</option>
-                            <option value="Kebersihan & Umum">Kebersihan &amp; Area Umum</option>
+                            @foreach($listKategoriKerusakan as $kat)
+                                @php
+                                    $namaKat = $kat['nama'] ?? '-';
+                                    $ketKat = trim((string) ($kat['keterangan'] ?? ''));
+                                @endphp
+                                <option value="{{ $namaKat }}">
+                                    {{ $namaKat }}{{ $ketKat !== '' ? ' (' . $ketKat . ')' : '' }}
+                                </option>
+                            @endforeach
+                            <option value="Lainnya">Lainnya</option>
                         </select>
+
+                        <div x-show="kategori === 'Lainnya'" x-cloak class="mt-3">
+                            <label class="block text-xs font-medium mb-1">Sebutkan Kategori Kerusakan Lainnya</label>
+                            <input type="text"
+                                name="kategori_lainnya"
+                                value="{{ old('kategori_lainnya') }}"
+                                :required="kategori === 'Lainnya'"
+                                placeholder="Contoh: Kunci pintu lemari macet atau atap rembes"
+                                class="w-full px-4 py-2 rounded-xl border border-marun bg-krem text-marun text-sm focus:outline-none">
+                        </div>
                     </div>
 
                     <div>
                         <label class="block text-sm font-medium mb-1.5">Tingkat Prioritas</label>
-                        <select name="prioritas" required
-                            class="w-full px-4 py-2.5 rounded-xl border border-marun bg-krem text-marun text-sm focus:outline-none">
-                            <option value="Rendah">Rendah (Tidak Mendesak)</option>
-                            <option value="Sedang" selected>Sedang (Perlu Penanganan)</option>
-                            <option value="Tinggi">Tinggi (Darurat / Segera)</option>
-                        </select>
+                        <input type="hidden" name="prioritas" :value="prioritas">
+                        <input type="text"
+                            :value="labelPrioritas(prioritas)"
+                            readonly
+                            aria-readonly="true"
+                            class="w-full px-4 py-2.5 rounded-xl border border-marun/50 bg-marun/10 text-marun/85 text-sm font-medium cursor-not-allowed select-none focus:outline-none">
+                        <p class="text-xs text-marun/70 mt-1.5">
+                            Ditentukan otomatis berdasarkan kategori kerusakan dan tidak dapat diubah manual.
+                        </p>
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-sm font-medium mb-1.5">Deskripsi Keluhan</label>
                     <textarea name="deskripsi" rows="4" required placeholder="Jelaskan detail kerusakan atau keluhan yang dialami..."
-                        class="w-full px-4 py-3 rounded-xl border border-marun bg-krem text-marun text-sm focus:outline-none"></textarea>
+                        class="w-full px-4 py-3 rounded-xl border border-marun bg-krem text-marun text-sm focus:outline-none">{{ old('deskripsi') }}</textarea>
                 </div>
 
                 <div>

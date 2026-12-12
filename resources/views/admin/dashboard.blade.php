@@ -1,13 +1,12 @@
 @extends('layouts.app')
-@section('title', 'Dashboard Admin')
-
 @section('navbar')
     @include('components.navbar-dashboard', [
-        'title' => 'Data Pengguna', // sesuaikan judul halaman masing-masing
+        'title' => 'Selamat datang ' . (session('admin_name') ?? session('user_name') ?? 'Admin'),
         'homeUrl' => route('admin.dashboard'),
         'menus' => [
             ['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
             ['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
+            ['label' => 'Kelola Data Kost', 'url' => route('admin.kelola_kost')],
             ['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
             ['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
             ['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
@@ -19,9 +18,12 @@
 
 @section('content')
 @php
+    $fasilitasList = $fasilitasList ?? [];
+    $jumlahFasilitasAktif = count(array_filter($fasilitasList, fn($f) => !empty($f['aktif'])));
+
     $stats = [
         ['icon' => 'users', 'value' => $totalPengguna, 'label' => 'Total pengguna'],
-        ['icon' => 'building-2', 'value' => 8, 'label' => 'Fasilitas kost'],
+        ['icon' => 'building-2', 'value' => $jumlahFasilitasAktif > 0 ? $jumlahFasilitasAktif : 8, 'label' => 'Fasilitas kost'],
         ['icon' => 'tag', 'value' => $totalKerusakan, 'label' => 'Total kerusakan'],
         ['icon' => 'file-text', 'value' => $totalPengaduan, 'label' => 'Total pengaduan'],
         ['icon' => 'bed', 'value' => $kamarTersedia, 'label' => 'Kamar tersedia'],
@@ -37,10 +39,28 @@
 @endphp
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-6">
+    @if(session('success'))
+    <div class="px-5 py-3 rounded-2xl border border-marun bg-marun text-krem text-sm">
+        {{ session('success') }}
+    </div>
+    @endif
+
+    @if(session('error'))
+    <div class="px-5 py-3 rounded-2xl border border-red-800 bg-red-900/10 text-red-900 text-sm">
+        {{ session('error') }}
+    </div>
+    @endif
+
+    @if($errors->any())
+    <div class="px-5 py-3 rounded-2xl border border-red-800 bg-red-900/10 text-red-900 text-sm">
+        {{ $errors->first() }}
+    </div>
+    @endif
+
     <!-- Baris Pintasan Kelola Pengumuman & Pesan -->
     <div class="border border-marun rounded-2xl px-5 py-3.5 bg-marun/[0.03] flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 text-marun">
-            <i data-lucide="megaphone" class="w-5 h-5"></i>
+            <i data-lucide="megaphone" class="w-5 h-5 shrink-0"></i>
             <div>
                 <p class="text-sm font-semibold">Kelola Pesan &amp; Pengumuman Kost</p>
                 <p class="text-xs text-marun/75">Buat, perbarui, dan kelola pengumuman umum atau pesan khusus penghuni.</p>
@@ -49,6 +69,21 @@
         <a href="{{ route('admin.pengumuman') }}"
            class="px-4 py-2 rounded-xl bg-marun text-krem text-xs sm:text-sm font-medium hover:opacity-90 transition">
             Kelola Pengumuman &amp; Pesan
+        </a>
+    </div>
+
+    <!-- Baris Pintasan Kelola Data Kost (Redirect ke Halaman Terpisah) -->
+    <div class="border border-marun rounded-2xl px-5 py-3.5 bg-marun/[0.03] flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-marun">
+            <i data-lucide="sliders-horizontal" class="w-5 h-5 shrink-0"></i>
+            <div>
+                <p class="text-sm font-semibold">Kelola Data Kost</p>
+                <p class="text-xs text-marun/75">Atur informasi &amp; ketersediaan kamar, fasilitas kost, serta kategori kerusakan.</p>
+            </div>
+        </div>
+        <a href="{{ route('admin.kelola_kost') }}"
+           class="px-4 py-2 rounded-xl bg-marun text-krem text-xs sm:text-sm font-medium hover:opacity-90 transition">
+            Kelola Data Kost
         </a>
     </div>
 

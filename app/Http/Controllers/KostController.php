@@ -17,7 +17,17 @@ class KostController extends Controller
 {
     public function home()
     {
-        return view('home');
+        $masterKost = $this->loadMasterKostData();
+
+        $fasilitasAktif = array_values(array_map(function ($item) {
+            $item['ikon'] = $this->resolveFasilitasIcon($item);
+            return $item;
+        }, array_filter(
+            $masterKost['fasilitas'] ?? [],
+            fn($item) => !empty($item['aktif'])
+        )));
+
+        return view('home', compact('fasilitasAktif'));
     }
 
     public function sewa()
@@ -42,7 +52,16 @@ class KostController extends Controller
             }
         }
 
-        return view('sewa', compact('bookingUser', 'userPenyewa'));
+        $masterKost = $this->loadMasterKostData();
+        $fasilitasAktif = array_values(array_map(function ($item) {
+            $item['ikon'] = $this->resolveFasilitasIcon($item);
+            return $item;
+        }, array_filter(
+            $masterKost['fasilitas'] ?? [],
+            fn($item) => !empty($item['aktif'])
+        )));
+
+        return view('sewa', compact('bookingUser', 'userPenyewa', 'fasilitasAktif'));
     }
 
    public function storeBooking(Request $request)
@@ -343,6 +362,117 @@ class KostController extends Controller
         $penggunas = $query->get();
 
         return view('admin.pengguna', compact('penggunas'));
+    }
+
+    public function storePenggunaAdmin(Request $request)
+    {
+        $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|email|max:255|unique:users,email',
+            'no_hp'    => 'required|string|max:50',
+            'role'     => 'required|in:Admin,Petugas',
+            'password' => 'nullable|string|min:6',
+        ]);
+
+        $userCols      = Schema::getColumnListing('users');
+        $waktuSekarang = \Carbon\Carbon::now();
+        $nama          = trim($request->name);
+        $email         = strtolower(trim($request->email));
+        $noHp          = trim($request->no_hp);
+        $role          = $request->role;
+
+        $defaultPasswordByRole = $role === 'Admin' ? 'admin123' : 'petugas123';
+        $passwordPlain         = $request->filled('password') ? $request->password : $defaultPasswordByRole;
+
+        $insertUser = [];
+
+        // Generate username unik otomatis jika kolom username wajib/ada di tabel users
+        if (in_array('username', $userCols, true)) {
+            $sumberUsername = strstr($email, '@', true) ?: $nama;
+            $baseUsername   = preg_replace('/[^a-z0-9_]/', '_', strtolower((string) $sumberUsername));
+            $baseUsername   = trim((string) preg_replace('/_+/', '_', $baseUsername), '_');
+            if ($baseUsername === '') {
+                $baseUsername = 'user';
+            }
+
+            $kandidatUsername = $baseUsername;
+            $counter = 1;
+            while (DB::table('users')->where('username', $kandidatUsername)->exists()) {
+                $kandidatUsername = $baseUsername . '_' . $counter;
+                $counter++;
+            }
+            $insertUser['username'] = $kandidatUsername;
+        }
+
+        if (in_array('name', $userCols, true))        $insertUser['name'] = $nama;
+        if (in_array('nama', $userCols, true))        $insertUser['nama'] = $nama;
+        if (in_array('email', $userCols, true))       $insertUser['email'] = $email;
+        if (in_array('password', $userCols, true))    $insertUser['password'] = Hash::make($passwordPlain);
+        if (in_array('role', $userCols, true))        $insertUser['role'] = $role;
+        if (in_array('nomor_kamar', $userCols, true)) $insertUser['nomor_kamar'] = null;
+        if (in_array('no_hp', $userCols, true))       $insertUser['no_hp'] = $noHp;
+        if (in_array('no_tlp', $userCols, true))      $insertUser['no_tlp'] = $noHp;
+        if (in_array('created_at', $userCols, true))  $insertUser['created_at'] = $waktuSekarang;
+        if (in_array('updated_at', $userCols, true))  $insertUser['updated_at'] = $waktuSekarang;
+
+        DB::table('users')->insert($insertUser);
+
+        return back()->with('success', 'Akun ' . $role . ' atas nama ' . $nama . ' berhasil ditambahkan (password awal: ' . $passwordPlain . ').');
+    }
+
+    public function updatePenggunaAdmin(Request $request, $id)
+    {
+        $targetUser = DB::table('users')->where('id', $id)->first();
+        if (!$targetUser) {
+            return back()->with('error', 'Data pengguna tidak ditemukan.');
+        }
+
+        $request->validate([
+            'name'        => 'required|string|max:255',
+            'no_hp'       => 'required|string|max:50',
+            'role'        => 'required|in:Admin,Petugas,Penyewa',
+            'nomor_kamar' => 'nullable|string|max:50',
+            'password'    => 'nullable|string|min:6',
+        ]);
+
+        $userCols   = Schema::getColumnListing('users');
+        $nama       = trim($request->name);
+        $noHp       = trim($request->no_hp);
+        $role       = $request->role;
+        $nomorKamar = $role === 'Penyewa' ? trim((string) $request->nomor_kamar) : null;
+
+        // Cek agar nomor kamar tidak bentrok dengan penyewa lain selain user yang sedang diedit
+        if ($role === 'Penyewa' && !empty($nomorKamar) && in_array('nomor_kamar', $userCols, true)) {
+            $kamarDipakai = DB::table('users')
+                ->where('id', '!=', $id)
+                ->whereRaw('LOWER(COALESCE(role, "")) = ?', ['penyewa'])
+                ->whereRaw('LOWER(TRIM(COALESCE(nomor_kamar, ""))) = ?', [strtolower($nomorKamar)])
+                ->exists();
+
+            if ($kamarDipakai) {
+                return back()->with('error', $nomorKamar . ' sudah ditempati penyewa lain.');
+            }
+        }
+
+        $updateData = [];
+        if (in_array('name', $userCols, true))        $updateData['name'] = $nama;
+        if (in_array('nama', $userCols, true))        $updateData['nama'] = $nama;
+        if (in_array('no_hp', $userCols, true))       $updateData['no_hp'] = $noHp;
+        if (in_array('no_tlp', $userCols, true))      $updateData['no_tlp'] = $noHp;
+        if (in_array('role', $userCols, true))        $updateData['role'] = $role;
+        if (in_array('nomor_kamar', $userCols, true)) $updateData['nomor_kamar'] = $nomorKamar !== '' ? $nomorKamar : null;
+
+        if ($request->filled('password') && in_array('password', $userCols, true)) {
+            $updateData['password'] = Hash::make($request->password);
+        }
+
+        if (in_array('updated_at', $userCols, true)) {
+            $updateData['updated_at'] = \Carbon\Carbon::now();
+        }
+
+        DB::table('users')->where('id', $id)->update($updateData);
+
+        return back()->with('success', 'Data pengguna ' . $nama . ' berhasil diperbarui.');
     }
 
     public function adminPengaduan(Request $request)
@@ -662,9 +792,30 @@ public function approveBooking($id)
         $user = DB::table('users')->where('id', $userId)->first();
 
         $request->validate([
-            'kategori' => 'required|string',
+            'kategori' => 'required|string|max:120',
+            'kategori_lainnya' => 'nullable|required_if:kategori,Lainnya|string|max:120',
             'deskripsi' => 'required|string',
         ]);
+
+        $masterKost = $this->loadMasterKostData();
+        $daftarKategori = $masterKost['kategori_kerusakan'] ?? [];
+
+        $kategoriInput = trim((string) $request->kategori);
+        $kategoriLainnyaInput = trim((string) $request->kategori_lainnya);
+
+        if (strcasecmp($kategoriInput, 'Lainnya') === 0) {
+            $kategoriFinal = $kategoriLainnyaInput !== ''
+                ? 'Lainnya: ' . $kategoriLainnyaInput
+                : 'Lainnya';
+            $prioritasFinal = 'Sedang';
+        } else {
+            $kategoriCocok = collect($daftarKategori)->first(
+                fn($item) => strcasecmp(trim((string) ($item['nama'] ?? '')), $kategoriInput) === 0
+            );
+
+            $kategoriFinal = $kategoriCocok['nama'] ?? $kategoriInput;
+            $prioritasFinal = $kategoriCocok['prioritas_default'] ?? 'Sedang';
+        }
 
         // Ambil lokasi dari input lokasi / nomor_kamar / data user agar tidak pernah NULL
         $lokasi = $request->lokasi
@@ -681,14 +832,14 @@ public function approveBooking($id)
         $cols = Schema::getColumnListing('pengaduans');
         $insert = [
             'user_id' => $userId,
-            'kategori' => $request->kategori,
+            'kategori' => $kategoriFinal,
             'lokasi' => $lokasi,
             'deskripsi' => $request->deskripsi,
             'status' => 'Belum diperbaiki',
         ];
 
         if (in_array('nomor_kamar', $cols))    $insert['nomor_kamar'] = $lokasi;
-        if (in_array('prioritas', $cols))      $insert['prioritas'] = $request->prioritas ?? 'Sedang';
+        if (in_array('prioritas', $cols))      $insert['prioritas'] = $prioritasFinal;
         if (in_array('foto_kerusakan', $cols)) $insert['foto_kerusakan'] = $fotoPath;
         if (in_array('created_at', $cols))     $insert['created_at'] = now();
         if (in_array('updated_at', $cols))     $insert['updated_at'] = now();
@@ -882,6 +1033,33 @@ public function approveBooking($id)
             ->pluck('total', 'kategori')
             ->toArray();
 
+        $dataMaster = $this->loadMasterKostData();
+        $kamarSumber = $this->getKamarFromDbOrDefault($dataMaster['kamar']);
+        $terpakaiMap = $this->getKamarTerpakaiMap();
+
+        $kamarList = array_map(function ($room) use ($terpakaiMap) {
+            $key = strtolower(trim((string) ($room['nomor_kamar'] ?? '')));
+            $statusKamar = $room['status'] ?? 'Tersedia';
+            $statusEfektif = $statusKamar;
+            $keteranganStatus = 'Kosong & Siap Disewa';
+
+            if (isset($terpakaiMap[$key])) {
+                $statusEfektif = 'Terisi';
+                $keteranganStatus = $terpakaiMap[$key];
+            } elseif (strtolower($statusKamar) === 'perbaikan') {
+                $keteranganStatus = 'Dalam Perbaikan';
+            } elseif (strtolower($statusKamar) === 'nonaktif') {
+                $keteranganStatus = 'Tidak Tersedia / Ditutup';
+            }
+
+            $room['status_efektif'] = $statusEfektif;
+            $room['keterangan_status'] = $keteranganStatus;
+            return $room;
+        }, $kamarSumber);
+
+        $fasilitasList = $dataMaster['fasilitas'];
+        $kategoriKerusakanList = $dataMaster['kategori_kerusakan'];
+
         return view('admin.dashboard', compact(
             'totalPengguna',
             'totalPengaduan',
@@ -889,7 +1067,10 @@ public function approveBooking($id)
             'kamarTersedia',
             'totalTransaksi',
             'pengaduanTerbaru',
-            'kategoriCounts'
+            'kategoriCounts',
+            'fasilitasList',
+            'kategoriKerusakanList',
+            'kamarList'
         ));
     }
 
@@ -1807,4 +1988,418 @@ public function approveBooking($id)
 
         return back()->with('success', 'Pengumuman / pesan berhasil dihapus.');
     }
+
+    private function masterKostStoragePath(): string
+    {
+        return storage_path('app/admin_master_kost.json');
+    }
+
+    private function defaultMasterKostData(): array
+    {
+        $kamarDefault = [];
+        for ($i = 1; $i <= 13; $i++) {
+            $namaKamar = 'Kamar ' . $i;
+            $tipe = $i >= 7 ? 'Kamar Atas' : 'Kamar Bawah';
+            $kamarDefault[] = [
+                'id'          => $i,
+                'nomor_kamar' => $namaKamar,
+                'tipe_kamar'  => $tipe,
+                'harga_sewa'  => 1300000,
+                'status'      => 'Tersedia',
+                'catatan'     => $tipe,
+            ];
+        }
+
+        return [
+            'fasilitas' => [
+                ['id' => 1, 'nama' => 'Kasur & Bantal', 'kategori' => 'Dalam Kamar', 'keterangan' => 'Kasur lengkap dengan bantal', 'aktif' => true],
+                ['id' => 2, 'nama' => 'Lemari Pakaian', 'kategori' => 'Dalam Kamar', 'keterangan' => 'Lemari pakaian per kamar', 'aktif' => true],
+                ['id' => 3, 'nama' => 'Meja & Kursi Belajar', 'kategori' => 'Dalam Kamar', 'keterangan' => 'Meja dan kursi belajar', 'aktif' => true],
+                ['id' => 4, 'nama' => 'Kamar Mandi Dalam', 'kategori' => 'Dalam Kamar', 'keterangan' => 'Kamar mandi pribadi di dalam kamar', 'aktif' => true],
+                ['id' => 5, 'nama' => 'Wi-Fi Area Kost', 'kategori' => 'Umum', 'keterangan' => 'Akses internet penghuni kost', 'aktif' => true],
+                ['id' => 6, 'nama' => 'Area Parkir Motor', 'kategori' => 'Umum', 'keterangan' => 'Parkir kendaraan roda dua', 'aktif' => true],
+                ['id' => 7, 'nama' => 'Dapur / Ruang Bersama', 'kategori' => 'Umum', 'keterangan' => 'Area bersama penghuni kost', 'aktif' => true],
+            ],
+            'kategori_kerusakan' => [
+                ['id' => 1, 'nama' => 'Listrik & Lampu', 'prioritas_default' => 'Tinggi', 'keterangan' => 'Mati lampu, saklar, stopkontak, atau MCB'],
+                ['id' => 2, 'nama' => 'Air & Sanitasi', 'prioritas_default' => 'Tinggi', 'keterangan' => 'Kran bocor, air mati/kecil, saluran air, WC/shower'],
+                ['id' => 3, 'nama' => 'Furniture & Kamar', 'prioritas_default' => 'Sedang', 'keterangan' => 'Pintu/kunci, lemari, ranjang, meja, jendela'],
+                ['id' => 4, 'nama' => 'AC / Kipas / Elektronik', 'prioritas_default' => 'Sedang', 'keterangan' => 'Pendingin ruangan atau perangkat elektronik'],
+                ['id' => 5, 'nama' => 'Kebersihan & Lingkungan', 'prioritas_default' => 'Rendah', 'keterangan' => 'Kebersihan area bersama atau lingkungan kost'],
+            ],
+            'kamar' => $kamarDefault,
+        ];
+    }
+
+    private function loadMasterKostData(): array
+    {
+        $default = $this->defaultMasterKostData();
+        $path = $this->masterKostStoragePath();
+
+        if (file_exists($path)) {
+            $decoded = json_decode((string) file_get_contents($path), true);
+            if (is_array($decoded)) {
+                return [
+                    'fasilitas'          => is_array($decoded['fasilitas'] ?? null) ? $decoded['fasilitas'] : $default['fasilitas'],
+                    'kategori_kerusakan' => is_array($decoded['kategori_kerusakan'] ?? null) ? $decoded['kategori_kerusakan'] : $default['kategori_kerusakan'],
+                    'kamar'              => is_array($decoded['kamar'] ?? null) ? $decoded['kamar'] : $default['kamar'],
+                ];
+            }
+        }
+
+        $this->saveMasterKostData($default);
+        return $default;
+    }
+
+    private function saveMasterKostData(array $data): void
+    {
+        $dir = dirname($this->masterKostStoragePath());
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        file_put_contents($this->masterKostStoragePath(), json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    }
+
+    private function getKamarFromDbOrDefault(array $defaultKamar): array
+    {
+        if (!Schema::hasTable('kamars')) {
+            return $defaultKamar;
+        }
+
+        $rows = DB::table('kamars')->get();
+        if ($rows->isEmpty()) {
+            return $defaultKamar;
+        }
+
+        $byKey = [];
+        foreach ($defaultKamar as $item) {
+            $byKey[strtolower(trim($item['nomor_kamar']))] = $item;
+        }
+
+        foreach ($rows as $idx => $r) {
+            $arr = (array) $r;
+            $nomor = trim((string) ($arr['nomor_kamar'] ?? $arr['nama_kamar'] ?? $arr['kamar'] ?? ('Kamar ' . ($idx + 1))));
+            $key = strtolower($nomor);
+            $base = $byKey[$key] ?? [
+                'id'          => $arr['id'] ?? ($idx + 1),
+                'nomor_kamar' => $nomor,
+                'tipe_kamar'  => 'Kamar Kost',
+                'harga_sewa'  => 1300000,
+                'status'      => 'Tersedia',
+                'catatan'     => '',
+            ];
+
+            $tipe = $arr['tipe_kamar'] ?? $arr['tipe'] ?? $arr['zona'] ?? $base['tipe_kamar'];
+            $hargaRaw = $arr['harga_sewa'] ?? $arr['harga'] ?? $arr['tarif'] ?? $base['harga_sewa'];
+            $harga = is_numeric($hargaRaw) ? (int) $hargaRaw : (int) preg_replace('/\D/', '', (string) $hargaRaw);
+            if ($harga <= 0) {
+                $harga = $base['harga_sewa'];
+            }
+
+            $status = $arr['status'] ?? $arr['status_kamar'] ?? $arr['ketersediaan'] ?? $base['status'];
+            $catatan = $arr['catatan'] ?? $arr['keterangan'] ?? $arr['deskripsi'] ?? $base['catatan'];
+
+            $byKey[$key] = [
+                'id'          => $arr['id'] ?? $base['id'],
+                'nomor_kamar' => $nomor,
+                'tipe_kamar'  => (string) $tipe,
+                'harga_sewa'  => $harga,
+                'status'      => (string) $status,
+                'catatan'     => (string) $catatan,
+            ];
+        }
+
+        return array_values($byKey);
+    }
+
+    private function getKamarTerpakaiMap(): array
+    {
+        $terpakai = [];
+
+        if (Schema::hasTable('users')) {
+            $userCols = Schema::getColumnListing('users');
+            if (in_array('nomor_kamar', $userCols, true)) {
+                $q = DB::table('users')->whereNotNull('nomor_kamar');
+                if (in_array('role', $userCols, true)) {
+                    $q->whereRaw('LOWER(COALESCE(role, "")) = ?', ['penyewa']);
+                }
+                foreach ($q->pluck('nomor_kamar') as $km) {
+                    $key = strtolower(trim((string) $km));
+                    if ($key !== '') {
+                        $terpakai[$key] = 'Terisi Penyewa';
+                    }
+                }
+            }
+        }
+
+        if (Schema::hasTable('bookings')) {
+            $bookingCols = Schema::getColumnListing('bookings');
+            $kolomKamar = in_array('nomor_kamar', $bookingCols, true)
+                ? 'nomor_kamar'
+                : (in_array('kamar', $bookingCols, true) ? 'kamar' : null);
+
+            if ($kolomKamar) {
+                $q = DB::table('bookings');
+                if (in_array('status', $bookingCols, true)) {
+                    $q->whereNotIn(DB::raw('LOWER(TRIM(COALESCE(status, "")))'), [
+                        'ditolak', 'rejected', 'batal', 'cancelled', 'selesai', 'expired'
+                    ]);
+                }
+                foreach ($q->pluck($kolomKamar) as $km) {
+                    $key = strtolower(trim((string) $km));
+                    if ($key !== '') {
+                        $terpakai[$key] = $terpakai[$key] ?? 'Sedang Dibooking';
+                    }
+                }
+            }
+        }
+
+        return $terpakai;
+    }
+
+    public function adminKelolaKost()
+    {
+        $data = $this->loadMasterKostData();
+        $kamarSumber = $this->getKamarFromDbOrDefault($data['kamar']);
+        $terpakaiMap = $this->getKamarTerpakaiMap();
+
+        $kamars = array_map(function ($room) use ($terpakaiMap) {
+            $key = strtolower(trim((string) ($room['nomor_kamar'] ?? '')));
+            $statusKamar = $room['status'] ?? 'Tersedia';
+            $statusEfektif = $statusKamar;
+            $keteranganStatus = 'Kosong & Siap Disewa';
+
+            if (isset($terpakaiMap[$key])) {
+                $statusEfektif = 'Terisi';
+                $keteranganStatus = $terpakaiMap[$key];
+            } elseif (strtolower($statusKamar) === 'perbaikan') {
+                $keteranganStatus = 'Dalam Perbaikan';
+            } elseif (strtolower($statusKamar) === 'nonaktif') {
+                $keteranganStatus = 'Tidak Tersedia / Ditutup';
+            }
+
+            $room['status_efektif'] = $statusEfektif;
+            $room['keterangan_status'] = $keteranganStatus;
+            return $room;
+        }, $kamarSumber);
+
+        return view('admin.kelola-kost', [
+            'fasilitasList'         => $data['fasilitas'],
+            'kategoriKerusakanList' => $data['kategori_kerusakan'],
+            'kamarList'             => $kamars,
+        ]);
+    }
+
+    public function storeFasilitasKost(Request $request)
+    {
+        $request->validate([
+            'nama'       => 'required|string|max:120',
+            'kategori'   => 'required|string|max:80',
+            'keterangan' => 'nullable|string|max:255',
+            'aktif'      => 'nullable|boolean',
+        ]);
+
+        $data = $this->loadMasterKostData();
+        $nextId = empty($data['fasilitas']) ? 1 : (max(array_column($data['fasilitas'], 'id')) + 1);
+
+        $data['fasilitas'][] = [
+            'id'         => $nextId,
+            'nama'       => trim($request->nama),
+            'kategori'   => trim($request->kategori),
+            'keterangan' => trim((string) $request->keterangan),
+            'aktif'      => $request->boolean('aktif', true),
+        ];
+
+        $this->saveMasterKostData($data);
+        return back()->with('success', 'Fasilitas kost berhasil ditambahkan.');
+    }
+
+    public function updateFasilitasKost(Request $request, $id)
+    {
+        $request->validate([
+            'nama'       => 'required|string|max:120',
+            'kategori'   => 'required|string|max:80',
+            'keterangan' => 'nullable|string|max:255',
+            'aktif'      => 'nullable|boolean',
+        ]);
+
+        $data = $this->loadMasterKostData();
+        foreach ($data['fasilitas'] as &$item) {
+            if ((int) $item['id'] === (int) $id) {
+                $item['nama'] = trim($request->nama);
+                $item['kategori'] = trim($request->kategori);
+                $item['keterangan'] = trim((string) $request->keterangan);
+                $item['aktif'] = $request->boolean('aktif', false);
+                break;
+            }
+        }
+        unset($item);
+
+        $this->saveMasterKostData($data);
+        return back()->with('success', 'Data fasilitas kost berhasil diperbarui.');
+    }
+
+    public function destroyFasilitasKost($id)
+    {
+        $data = $this->loadMasterKostData();
+        $data['fasilitas'] = array_values(array_filter(
+            $data['fasilitas'],
+            fn($item) => (int) $item['id'] !== (int) $id
+        ));
+
+        $this->saveMasterKostData($data);
+        return back()->with('success', 'Fasilitas kost berhasil dihapus.');
+    }
+
+    public function storeKategoriKerusakan(Request $request)
+    {
+        $request->validate([
+            'nama'              => 'required|string|max:120',
+            'prioritas_default' => 'required|in:Rendah,Sedang,Tinggi',
+            'keterangan'        => 'nullable|string|max:255',
+        ]);
+
+        $data = $this->loadMasterKostData();
+        $nextId = empty($data['kategori_kerusakan']) ? 1 : (max(array_column($data['kategori_kerusakan'], 'id')) + 1);
+
+        $data['kategori_kerusakan'][] = [
+            'id'                => $nextId,
+            'nama'              => trim($request->nama),
+            'prioritas_default' => $request->prioritas_default,
+            'keterangan'        => trim((string) $request->keterangan),
+        ];
+
+        $this->saveMasterKostData($data);
+        return back()->with('success', 'Kategori kerusakan berhasil ditambahkan.');
+    }
+
+    public function updateKategoriKerusakan(Request $request, $id)
+    {
+        $request->validate([
+            'nama'              => 'required|string|max:120',
+            'prioritas_default' => 'required|in:Rendah,Sedang,Tinggi',
+            'keterangan'        => 'nullable|string|max:255',
+        ]);
+
+        $data = $this->loadMasterKostData();
+        foreach ($data['kategori_kerusakan'] as &$item) {
+            if ((int) $item['id'] === (int) $id) {
+                $item['nama'] = trim($request->nama);
+                $item['prioritas_default'] = $request->prioritas_default;
+                $item['keterangan'] = trim((string) $request->keterangan);
+                break;
+            }
+        }
+        unset($item);
+
+        $this->saveMasterKostData($data);
+        return back()->with('success', 'Kategori kerusakan berhasil diperbarui.');
+    }
+
+    public function destroyKategoriKerusakan($id)
+    {
+        $data = $this->loadMasterKostData();
+        $data['kategori_kerusakan'] = array_values(array_filter(
+            $data['kategori_kerusakan'],
+            fn($item) => (int) $item['id'] !== (int) $id
+        ));
+
+        $this->saveMasterKostData($data);
+        return back()->with('success', 'Kategori kerusakan berhasil dihapus.');
+    }
+
+    public function updateKamarKost(Request $request, $nomorKamar)
+    {
+        $request->validate([
+            'tipe_kamar' => 'required|string|max:80',
+            'harga_sewa' => 'required|integer|min:0',
+            'status'     => 'required|in:Tersedia,Perbaikan,Nonaktif',
+            'catatan'    => 'nullable|string|max:255',
+        ]);
+
+        $targetKey = strtolower(trim(urldecode((string) $nomorKamar)));
+        $data = $this->loadMasterKostData();
+
+        foreach ($data['kamar'] as &$room) {
+            if (strtolower(trim((string) $room['nomor_kamar'])) === $targetKey) {
+                $room['tipe_kamar'] = trim($request->tipe_kamar);
+                $room['harga_sewa'] = (int) $request->harga_sewa;
+                $room['status'] = $request->status;
+                $room['catatan'] = trim((string) $request->catatan);
+                break;
+            }
+        }
+        unset($room);
+
+        $this->saveMasterKostData($data);
+
+        if (Schema::hasTable('kamars')) {
+            $cols = Schema::getColumnListing('kamars');
+            $kolomNomor = in_array('nomor_kamar', $cols, true)
+                ? 'nomor_kamar'
+                : (in_array('nama_kamar', $cols, true) ? 'nama_kamar' : (in_array('kamar', $cols, true) ? 'kamar' : null));
+
+            if ($kolomNomor) {
+                $updateDb = [];
+                if (in_array('tipe_kamar', $cols, true))   $updateDb['tipe_kamar'] = trim($request->tipe_kamar);
+                if (in_array('tipe', $cols, true))         $updateDb['tipe'] = trim($request->tipe_kamar);
+                if (in_array('harga_sewa', $cols, true))   $updateDb['harga_sewa'] = (int) $request->harga_sewa;
+                if (in_array('harga', $cols, true))        $updateDb['harga'] = (int) $request->harga_sewa;
+                if (in_array('status', $cols, true))       $updateDb['status'] = $request->status;
+                if (in_array('status_kamar', $cols, true)) $updateDb['status_kamar'] = $request->status;
+                if (in_array('catatan', $cols, true))      $updateDb['catatan'] = trim((string) $request->catatan);
+                if (in_array('keterangan', $cols, true))   $updateDb['keterangan'] = trim((string) $request->catatan);
+                if (in_array('updated_at', $cols, true))   $updateDb['updated_at'] = \Carbon\Carbon::now();
+
+                if (!empty($updateDb)) {
+                    DB::table('kamars')
+                        ->whereRaw('LOWER(TRIM(COALESCE(' . $kolomNomor . ', ""))) = ?', [$targetKey])
+                        ->update($updateDb);
+                }
+            }
+        }
+
+        return back()->with('success', 'Informasi & status ' . urldecode((string) $nomorKamar) . ' berhasil diperbarui.');
+    }
+private function resolveFasilitasIcon(array $fasilitas): string
+    {
+        if (!empty($fasilitas['ikon'])) {
+            return trim((string) $fasilitas['ikon']);
+        }
+
+        $nama = strtolower(trim((string) ($fasilitas['nama'] ?? '')));
+        $kategori = strtolower(trim((string) ($fasilitas['kategori'] ?? '')));
+        $teks = str_replace('-', '', $nama . ' ' . $kategori);
+
+        $matched = match (true) {
+            str_contains($teks, 'wifi') || str_contains($teks, 'internet') => 'wifi',
+            str_contains($teks, 'parkir') || str_contains($teks, 'motor') || str_contains($teks, 'mobil') => 'car',
+            str_contains($teks, 'mandi') || str_contains($teks, 'shower') || str_contains($teks, 'wc') || str_contains($teks, 'air') => 'bath',
+            str_contains($teks, 'dapur') || str_contains($teks, 'kulkas') || str_contains($teks, 'kompor') => 'utensils',
+            str_contains($teks, 'ac') || str_contains($teks, 'kipas') || str_contains($teks, 'pendingin') => 'air-vent',
+            str_contains($teks, 'listrik') || str_contains($teks, 'lampu') || str_contains($teks, 'token') => 'zap',
+            str_contains($teks, 'lemari') || str_contains($teks, 'door') => 'door-closed',
+            str_contains($teks, 'meja') || str_contains($teks, 'kursi') || str_contains($teks, 'belajar') => 'table',
+            str_contains($teks, 'cermin') => 'flip-horizontal-2',
+            str_contains($teks, 'kasur') || str_contains($teks, 'springbed') || str_contains($teks, 'bantal') => 'bed-single',
+            str_contains($teks, 'cctv') || str_contains($teks, 'keamanan') || str_contains($teks, 'satpam') => 'shield-check',
+            default => null,
+        };
+
+        if ($matched !== null) {
+            return $matched;
+        }
+
+        // Fallback berbasis kategori sebelum jatuh ke ikon generik
+        if (str_contains($kategori, 'dalam kamar')) {
+            return 'door-open';
+        }
+
+        if (str_contains($kategori, 'umum')) {
+            return 'building-2';
+        }
+
+        return 'check-circle-2';
+    }
+    
 }

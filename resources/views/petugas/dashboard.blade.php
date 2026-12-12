@@ -6,6 +6,7 @@
         'title' => 'Selamat datang ' . session('petugas_name', 'Petugas'),
         'homeUrl' => route('petugas.dashboard'),
         'menus' => [
+            ['label' => 'Dashboard Petugas', 'url' => route('petugas.dashboard')],
             ['label' => 'Verifikasi Pengaduan', 'url' => route('petugas.verifikasi')],
             ['label' => 'Riwayat Penanganan', 'url' => route('petugas.riwayat')],
             ['label' => 'Pesan & Pengumuman', 'url' => route('petugas.pesan_pengumuman')],

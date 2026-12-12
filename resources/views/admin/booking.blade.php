@@ -3,11 +3,12 @@
 
 @section('navbar')
     @include('components.navbar-dashboard', [
-        'title' => 'Data Pengguna', // sesuaikan judul halaman masing-masing
+        'title' => 'Verifikasi Booking', 
         'homeUrl' => route('admin.dashboard'),
         'menus' => [
             ['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
             ['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
+            ['label' => 'Kelola Data Kost', 'url' => route('admin.kelola_kost')],
             ['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
             ['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
             ['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],

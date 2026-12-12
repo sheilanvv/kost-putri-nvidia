@@ -8,11 +8,12 @@
         'menus' => [
             ['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
             ['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
-            ['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
-            ['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
+            ['label' => 'Kelola Data Kost', 'url' => route('admin.kelola_kost')],
             ['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
+            ['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
+            ['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
             ['label' => 'Pengumuman & Pesan', 'url' => route('admin.pengumuman')],
-            ['label' => 'Keluar / Logout', 'url' => route('logout')],
+            ['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
         ]
     ])
 @endsection
@@ -73,9 +74,9 @@
                     </select>
                 </div>
 
-                <!-- Kategori (Muncul hanya jika Info Umum) -->
+                <!-- Kategori / Jenis Informasi (Muncul hanya jika Info Umum) -->
                 <div x-show="targetTipe === 'umum'">
-                    <label class="block text-sm font-medium mb-1">Kategori Pengumuman</label>
+                    <label class="block text-sm font-medium mb-1">Jenis Informasi</label>
                     <select name="kategori" class="w-full border border-marun rounded-xl px-4 py-2.5 bg-krem focus:outline-none">
                         <option value="Info Umum">Info Umum</option>
                         <option value="Penting">Penting</option>
@@ -86,13 +87,13 @@
                 <div>
                     <label class="block text-sm font-medium mb-1">Judul Pesan</label>
                     <input type="text" name="judul" required
-                        :placeholder="targetTipe === 'umum' ? 'Contoh: Pembersihan Tandon Air Besok' : 'Contoh: Paket Anda Tiba di Pos Depan'"
+                        :placeholder="targetTipe === 'umum' ? 'Contoh: Jadwal Pemeliharaan Fasilitas Kost' : 'Contoh: Pemberitahuan Khusus Penghuni'"
                         class="w-full border border-marun rounded-xl px-4 py-2.5 bg-transparent focus:outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium mb-1">Isi Pesan</label>
-                    <textarea name="isi" rows="5" required placeholder="Tuliskan detail pesan di sini..."
+                    <label class="block text-sm font-medium mb-1">Isi Pesan / Pengumuman</label>
+                    <textarea name="isi" rows="5" required placeholder="Tuliskan detail pesan atau pengumuman di sini..."
                         class="w-full border border-marun rounded-xl px-4 py-2.5 bg-transparent focus:outline-none"></textarea>
                 </div>
 
@@ -127,7 +128,7 @@
                                 {{ \Carbon\Carbon::parse($item->created_at)->translatedFormat('d F Y, H:i') }} WIB
                             </span>
                         </div>
-                        <form action="{{ route('admin.pengumuman.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Hapus pesan ini?')">
+                        <form action="{{ route('admin.pengumuman.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Hapus pesan atau pengumuman ini?')">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="text-xs px-3 py-1 rounded-lg border border-marun hover:bg-[#E52B2B] hover:text-white hover:border-[#E52B2B] transition cursor-pointer">

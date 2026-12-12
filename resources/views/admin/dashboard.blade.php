@@ -3,13 +3,15 @@
 
 @section('navbar')
     @include('components.navbar-dashboard', [
-        'title' => 'Selamat datang ' . session('admin_name', 'Admin'),
+        'title' => 'Data Pengguna', // sesuaikan judul halaman masing-masing
         'homeUrl' => route('admin.dashboard'),
         'menus' => [
+            ['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
             ['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
             ['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
             ['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
             ['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
+            ['label' => 'Pengumuman & Pesan', 'url' => route('admin.pengumuman')],
             ['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
         ]
     ])
@@ -35,6 +37,21 @@
 @endphp
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-6">
+    <!-- Baris Pintasan Kelola Pengumuman & Pesan -->
+    <div class="border border-marun rounded-2xl px-5 py-3.5 bg-marun/[0.03] flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-marun">
+            <i data-lucide="megaphone" class="w-5 h-5"></i>
+            <div>
+                <p class="text-sm font-semibold">Kelola Pesan &amp; Pengumuman Kost</p>
+                <p class="text-xs text-marun/75">Buat, perbarui, dan kelola pengumuman umum atau pesan khusus penghuni.</p>
+            </div>
+        </div>
+        <a href="{{ route('admin.pengumuman') }}"
+           class="px-4 py-2 rounded-xl bg-marun text-krem text-xs sm:text-sm font-medium hover:opacity-90 transition">
+            Kelola Pengumuman &amp; Pesan
+        </a>
+    </div>
+
     <!-- 6 Kartu Statistik Utama -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         @foreach($stats as $st)

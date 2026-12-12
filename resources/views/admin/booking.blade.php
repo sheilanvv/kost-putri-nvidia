@@ -3,7 +3,7 @@
 
 @section('navbar')
     @include('components.navbar-dashboard', [
-        'title' => 'Verifikasi Booking',
+        'title' => 'Data Pengguna', // sesuaikan judul halaman masing-masing
         'homeUrl' => route('admin.dashboard'),
         'menus' => [
             ['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
@@ -11,6 +11,7 @@
             ['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
             ['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
             ['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
+            ['label' => 'Pengumuman & Pesan', 'url' => route('admin.pengumuman')],
             ['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
         ]
     ])

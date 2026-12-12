@@ -8,12 +8,13 @@
 @section('content')
 @php
     $emailLogin = session('penyewa_email') ?? session('user_email');
+    $emailCek = $emailLogin ?? session('last_booking_email');
     $idLogin = session('penyewa_id') ?? session('user_id');
 
     $cekBooking = $bookingUser ?? null;
-    if (!$cekBooking && $emailLogin && \Illuminate\Support\Facades\Schema::hasTable('bookings')) {
+    if (!$cekBooking && $emailCek && \Illuminate\Support\Facades\Schema::hasTable('bookings')) {
         $cekBooking = \Illuminate\Support\Facades\DB::table('bookings')
-            ->where('email', $emailLogin)
+            ->where('email', $emailCek)
             ->orderBy('id', 'desc')
             ->first();
     }
@@ -78,11 +79,11 @@
         'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80'
     ],
     openKategori: false,
-    kategori: '',
-    nomorKamar: '',
-    labelPilihan: 'Kategori dan Pilih Kamar',
+    kategori: '{{ old('kategori_kamar', '') }}',
+    nomorKamar: '{{ old('nomor_kamar', '') }}',
+    labelPilihan: '{{ old('nomor_kamar') ? old('nomor_kamar') . (old('kategori_kamar') ? ' (' . old('kategori_kamar') . ')' : '') : 'Kategori dan Pilih Kamar' }}',
     isLoggedIn: {{ $idLogin ? 'true' : 'false' }},
-    openBooking: {{ ($idLogin && request('booking')) ? 'true' : 'false' }}
+    openBooking: {{ ($errors->any() || request('booking')) ? 'true' : 'false' }}
 }">
     @if(session('success'))
     <div class="mb-6 p-4 rounded-xl bg-yellow-100 text-yellow-900 border border-yellow-400 text-lg font-sans">
@@ -108,7 +109,7 @@
             <i data-lucide="clock" class="w-8 h-8 shrink-0"></i>
             <div>
                 <p class="text-xl font-bold">Status Booking: Menunggu Verifikasi Admin</p>
-                <p class="text-base">Pengajuan booking kamar <strong>{{ $cekBooking->nomor_kamar ?? $cekBooking->kategori_kamar ?? '' }}</strong> atas nama <strong>{{ $cekBooking->nama ?? session('penyewa_name') }}</strong> sedang diperiksa oleh Admin.</p>
+                <p class="text-base">Pengajuan booking kamar <strong>{{ $cekBooking->nomor_kamar ?? $cekBooking->kategori_kamar ?? '' }}</strong> atas nama <strong>{{ $cekBooking->nama ?? session('penyewa_name') ?? '-' }}</strong> sedang diperiksa oleh Admin.</p>
             </div>
         </div>
         @elseif($bookingBerhasil)
@@ -116,7 +117,7 @@
             <div>
                 <p class="text-2xl font-semibold">Selamat! Booking Anda Telah Di-ACC Admin</p>
                 <p class="text-base opacity-90 mt-1">
-                    Halo <strong>{{ $cekBooking->nama ?? session('penyewa_name') }}</strong>{{ $userPenyewaData && $userPenyewaData->nomor_kamar ? ' (' . $userPenyewaData->nomor_kamar . ')' : '' }}, pengajuan sewa kamar Anda telah disetujui. Silakan masuk ke Dashboard Penyewa untuk menyelesaikan pembayaran via Midtrans.
+                    Halo <strong>{{ $cekBooking->nama ?? session('penyewa_name') ?? '-' }}</strong>{{ $userPenyewaData && $userPenyewaData->nomor_kamar ? ' (' . $userPenyewaData->nomor_kamar . ')' : '' }}, pengajuan sewa kamar Anda telah disetujui. Silakan masuk ke Dashboard Penyewa untuk menyelesaikan pembayaran via Midtrans.
                 </p>
             </div>
             <a href="{{ route('penyewa.dashboard') }}" class="bg-krem text-marun px-6 py-2.5 rounded-xl font-semibold text-base hover:opacity-90 transition shrink-0">
@@ -128,7 +129,7 @@
             <i data-lucide="x-circle" class="w-10 h-10 shrink-0"></i>
             <div>
                 <p class="text-2xl font-bold">Maaf, Pengajuan Booking Anda Ditolak</p>
-                <p class="text-base opacity-95 mt-1">Pengajuan penyewaan kamar atas nama <strong>{{ $cekBooking->nama ?? session('penyewa_name') }}</strong> ({{ $cekBooking->email }}) ditolak oleh Admin. Silakan hubungi kontak kost (085702372226) atau ajukan ulang booking.</p>
+                <p class="text-base opacity-95 mt-1">Pengajuan penyewaan kamar atas nama <strong>{{ $cekBooking->nama ?? session('penyewa_name') ?? '-' }}</strong> ({{ $cekBooking->email }}) ditolak oleh Admin. Silakan hubungi kontak kost (085702372226) atau ajukan ulang booking.</p>
             </div>
         </div>
         @endif
@@ -223,11 +224,7 @@
                     <button type="button"
                         @click="
                             if (!nomorKamar) return;
-                            if (!isLoggedIn) {
-                                window.location.href = '{{ route('login') }}';
-                            } else {
-                                openBooking = true;
-                            }
+                            openBooking = true;
                         "
                         :disabled="!nomorKamar"
                         :class="!nomorKamar
@@ -245,10 +242,7 @@
                 </div>
                 @else
                 <p x-show="!nomorKamar" class="text-sm text-marun/80 mt-2 font-sans">
-                    - Silakan pilih <strong>Kategori dan Pilih Kamar</strong> terlebih dahulu (Kamar 1–6: Bawah, Kamar 7–13: Atas).
-                </p>
-                <p x-show="nomorKamar && !isLoggedIn" style="display: none;" class="text-sm text-marun/80 mt-2 font-sans">
-                    - Anda belum login. Klik BOOKING untuk masuk ke akun terlebih dahulu.
+- Silakan pilih <strong>Kategori dan Pilih Kamar</strong> terlebih dahulu (Kamar 1–6: Bawah, Kamar 7–13: Atas).
                 </p>
                 @endif
             </div>
@@ -272,7 +266,7 @@
     </div>
 
     <!-- Modal Form Pengajuan Booking (Pembayaran via Midtrans setelah di-ACC Admin) -->
-    @if($idLogin)
+     
     <div x-show="openBooking" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" style="display: none;">
         <div class="bg-krem border-2 border-marun rounded-2xl max-w-md w-full p-6 shadow-2xl">
             <h3 class="text-3xl font-semibold mb-4">Formulir Pengajuan Sewa</h3>
@@ -280,15 +274,15 @@
                 @csrf
                 <div>
                     <label class="block mb-1">Nama Lengkap</label>
-                    <input type="text" name="nama" value="{{ session('penyewa_name') ?? session('user_name') }}" required class="w-full bg-transparent border border-marun rounded-lg px-3 py-2">
+                    <input type="text" name="nama" value="{{ old('nama', session('penyewa_name') ?? session('user_name')) }}" required class="w-full bg-transparent border border-marun rounded-lg px-3 py-2">
                 </div>
                 <div>
                     <label class="block mb-1">Nomor Telepon (WhatsApp)</label>
-                    <input type="text" name="no_hp" required class="w-full bg-transparent border border-marun rounded-lg px-3 py-2">
+                    <input type="text" name="no_hp" value="{{ old('no_hp') }}" required class="w-full bg-transparent border border-marun rounded-lg px-3 py-2">
                 </div>
                 <div>
                     <label class="block mb-1">Email</label>
-                    <input type="email" name="email" value="{{ $emailLogin }}" readonly class="w-full bg-marun/5 border border-marun rounded-lg px-3 py-2 cursor-not-allowed">
+                    <input type="email" name="email" value="{{ old('email', $emailLogin ?? session('last_booking_email')) }}" required class="w-full bg-transparent border border-marun rounded-lg px-3 py-2">
                 </div>
                 <div>
                     <label class="block mb-1">Kategori dan Pilih Kamar</label>
@@ -305,7 +299,7 @@
                     </select>
                 </div>
                 <p class="text-xs text-marun/80 font-sans">
-                    - Pembayaran sewa (Rp 1.300.000/bulan) dapat dilakukan melalui Midtrans di Dashboard Penyewa setelah pengajuan Anda di-ACC Admin.
+- Pembayaran sewa (Rp 1.300.000/bulan) dapat dilakukan melalui Midtrans di Dashboard Penyewa setelah pengajuan Anda di-ACC Admin.
                 </p>
                 <div class="flex justify-end gap-3 pt-4">
                     <button type="button" @click="openBooking = false" class="px-5 py-1.5 border border-marun rounded-xl">Batal</button>
@@ -314,6 +308,6 @@
             </form>
         </div>
     </div>
-    @endif
+
 </div>
 @endsection

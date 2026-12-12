@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\View;
+
+
 
 class KostController extends Controller
 {
@@ -44,20 +47,6 @@ class KostController extends Controller
 
    public function storeBooking(Request $request)
     {
-        $userId = session('penyewa_id');
-        if (!$userId) {
-            return redirect()->route('login')->withErrors([
-                'email' => 'Silakan login dengan akun Penyewa terlebih dahulu sebelum melakukan booking kamar.',
-            ]);
-        }
-
-        $user = DB::table('users')->where('id', $userId)->first();
-        if (!$user) {
-            return redirect()->route('login')->withErrors([
-                'email' => 'Sesi login tidak valid. Silakan login kembali.',
-            ]);
-        }
-
         $request->validate([
             'nama' => 'required|string',
             'no_hp' => 'required|string',
@@ -88,20 +77,24 @@ class KostController extends Controller
             ]);
         }
 
-        $email = strtolower(trim($user->email));
+        $email = strtolower(trim($request->email));
+        $nama = trim($request->nama);
+        $noHp = trim($request->no_hp);
+        $userExisting = DB::table('users')->where('email', $email)->first();
+
         $bookingCols = Schema::getColumnListing('bookings');
         $bookingData = [];
 
-        if (in_array('user_id', $bookingCols))       $bookingData['user_id'] = $user->id;
-        if (in_array('nama', $bookingCols))          $bookingData['nama'] = $request->nama ?: $user->name;
-        if (in_array('name', $bookingCols))          $bookingData['name'] = $request->nama ?: $user->name;
+        if (in_array('user_id', $bookingCols))       $bookingData['user_id'] = $userExisting->id ?? null;
+        if (in_array('nama', $bookingCols))          $bookingData['nama'] = $nama;
+        if (in_array('name', $bookingCols))          $bookingData['name'] = $nama;
         if (in_array('email', $bookingCols))         $bookingData['email'] = $email;
-        if (in_array('no_hp', $bookingCols))         $bookingData['no_hp'] = $request->no_hp ?: ($user->no_hp ?? '-');
-        if (in_array('no_tlp', $bookingCols))        $bookingData['no_tlp'] = $request->no_hp ?: ($user->no_hp ?? '-');
-        if (in_array('nomor_telepon', $bookingCols)) $bookingData['nomor_telepon'] = $request->no_hp ?: ($user->no_hp ?? '-');
+        if (in_array('no_hp', $bookingCols))         $bookingData['no_hp'] = $noHp;
+        if (in_array('no_tlp', $bookingCols))        $bookingData['no_tlp'] = $noHp;
+        if (in_array('nomor_telepon', $bookingCols)) $bookingData['nomor_telepon'] = $noHp;
 
         // Simpan kategori beserta info kamar pilihan
-        $kategoriFull = $nomorKamar . ' - ' . $request->kategori_kamar;
+        $kategoriFull = $nomorKamar . ' - ' . trim($request->kategori_kamar);
         if (in_array('kategori_kamar', $bookingCols)) $bookingData['kategori_kamar'] = $kategoriFull;
         if (in_array('kategori', $bookingCols))      $bookingData['kategori'] = $kategoriFull;
 
@@ -477,14 +470,14 @@ class KostController extends Controller
         return view('admin.booking', compact('bookings'));
     }
 
- public function approveBooking($id)
+public function approveBooking($id)
     {
         $booking = DB::table('bookings')->where('id', $id)->first();
         if (!$booking) {
             return back()->with('error', 'Data booking tidak ditemukan.');
         }
 
-        // 1. Ambil nomor kamar pilihan penyewa; jika kosong/hanya kategori, carikan kamar kosong (1-13)
+        // 1. Ambil nomor kamar pilihan penyewa; jika kosong/bukan format "Kamar X", carikan kamar kosong (1-13)
         $nomorKamar = trim($booking->nomor_kamar ?? '');
         if (empty($nomorKamar) || $nomorKamar === '-' || !preg_match('/^Kamar\s+\d+$/i', $nomorKamar)) {
             $kamarTerpakai = DB::table('users')
@@ -503,92 +496,133 @@ class KostController extends Controller
                     break;
                 }
             }
-            $nomorKamar = $nomorKamar ?? 'Kamar 2';
+            $nomorKamar = $nomorKamar ?? 'Kamar 1';
         }
+
+        $waktuSekarang = \Carbon\Carbon::now();
 
         // 2. Update status booking menjadi Berhasil + pastikan nomor_kamar tersimpan
         $bookingCols = Schema::getColumnListing('bookings');
         $updateBooking = ['status' => 'Berhasil'];
-        if (in_array('nomor_kamar', $bookingCols)) {
+        if (in_array('nomor_kamar', $bookingCols, true)) {
             $updateBooking['nomor_kamar'] = $nomorKamar;
         }
-        if (in_array('updated_at', $bookingCols)) {
-            $updateBooking['updated_at'] = now();
+        if (in_array('updated_at', $bookingCols, true)) {
+            $updateBooking['updated_at'] = $waktuSekarang;
         }
         DB::table('bookings')->where('id', $id)->update($updateBooking);
 
-        // 3. Cari akun user yang bersangkutan (cocokkan user_id, email, atau nama Calon Penyewa)
+        // 3. Cari akun user yang bersangkutan (cocokkan user_id, email, atau nama)
+        $emailBooking = strtolower(trim($booking->email ?? ''));
+        $namaBooking = trim($booking->nama ?? $booking->name ?? 'Penyewa');
+        $noHpBooking = trim($booking->no_hp ?? $booking->no_tlp ?? $booking->nomor_telepon ?? '-');
+
         $user = DB::table('users')
-            ->where(function ($q) use ($booking) {
+            ->where(function ($q) use ($booking, $emailBooking, $namaBooking) {
                 if (!empty($booking->user_id)) {
                     $q->orWhere('id', $booking->user_id);
                 }
-                if (!empty($booking->email)) {
-                    $q->orWhere('email', trim($booking->email));
+                if ($emailBooking !== '') {
+                    $q->orWhereRaw('LOWER(TRIM(email)) = ?', [$emailBooking]);
                 }
-                if (!empty($booking->nama)) {
-                    $q->orWhere('name', trim($booking->nama));
+                if ($namaBooking !== '' && $namaBooking !== 'Penyewa') {
+                    $q->orWhereRaw('LOWER(TRIM(name)) = ?', [strtolower($namaBooking)]);
                 }
             })
             ->whereNotIn(DB::raw('LOWER(COALESCE(role, ""))'), ['admin', 'petugas'])
             ->orderByDesc('id')
             ->first();
 
+        $userId = null;
+        $defaultPassword = 'password';
+
         if ($user) {
+            $userId = $user->id;
             $userCols = Schema::getColumnListing('users');
             $updateUser = [
                 'role' => 'Penyewa',
                 'nomor_kamar' => $nomorKamar,
             ];
-            if (in_array('no_hp', $userCols) && (empty($user->no_hp) || $user->no_hp === '-') && !empty($booking->no_hp)) {
-                $updateUser['no_hp'] = $booking->no_hp;
+            if (in_array('no_hp', $userCols, true) && (empty($user->no_hp) || $user->no_hp === '-') && $noHpBooking !== '-') {
+                $updateUser['no_hp'] = $noHpBooking;
             }
-            if (in_array('updated_at', $userCols)) {
-                $updateUser['updated_at'] = now();
+            if (in_array('updated_at', $userCols, true)) {
+                $updateUser['updated_at'] = $waktuSekarang;
             }
 
             DB::table('users')->where('id', $user->id)->update($updateUser);
+        } elseif ($emailBooking !== '') {
+            $userCols = Schema::getColumnListing('users');
+            $insertUser = [];
 
-            // 4. Otomatis buatkan tagihan awal di tabel tagihans jika belum ada
-            if (Schema::hasTable('tagihans')) {
-                $sudahAdaTagihan = DB::table('tagihans')->where('user_id', $user->id)->exists();
-                if (!$sudahAdaTagihan) {
-                    $tCols = Schema::getColumnListing('tagihans');
-                    $tInsert = ['user_id' => $user->id];
-                    if (in_array('nomor_kamar', $tCols))       $tInsert['nomor_kamar'] = $nomorKamar;
-                    if (in_array('bulan_tagihan', $tCols))     $tInsert['bulan_tagihan'] = now()->translatedFormat('F Y');
-                    if (in_array('bulan', $tCols))             $tInsert['bulan'] = now()->translatedFormat('F Y');
-                    if (in_array('jumlah', $tCols))            $tInsert['jumlah'] = 1300000;
-                    if (in_array('nominal', $tCols))           $tInsert['nominal'] = 1300000;
-                    if (in_array('jatuh_tempo', $tCols))       $tInsert['jatuh_tempo'] = now()->addMonth()->format('Y-m-d');
-                    if (in_array('metode_pembayaran', $tCols)) $tInsert['metode_pembayaran'] = 'Midtrans';
-                    if (in_array('status_pembayaran', $tCols)) $tInsert['status_pembayaran'] = 'Belum Lunas';
-                    if (in_array('status', $tCols))            $tInsert['status'] = 'Belum Lunas';
-                    if (in_array('created_at', $tCols))        $tInsert['created_at'] = now();
-                    if (in_array('updated_at', $tCols))        $tInsert['updated_at'] = now();
-                    DB::table('tagihans')->insert($tInsert);
+            if (in_array('username', $userCols, true)) {
+                $sumberUsername = $emailBooking !== '' ? strstr($emailBooking, '@', true) : $namaBooking;
+                $baseUsername = preg_replace('/[^a-z0-9_]/', '_', strtolower((string) $sumberUsername));
+                $baseUsername = trim((string) preg_replace('/_+/', '_', $baseUsername), '_');
+                if ($baseUsername === '') {
+                    $baseUsername = 'penyewa';
                 }
+                $kandidatUsername = $baseUsername;
+                $counter = 1;
+                while (DB::table('users')->where('username', $kandidatUsername)->exists()) {
+                    $kandidatUsername = $baseUsername . '_' . $counter;
+                    $counter++;
+                }
+                $insertUser['username'] = $kandidatUsername;
+            }
+
+            if (in_array('name', $userCols, true))        $insertUser['name'] = $namaBooking;
+            if (in_array('nama', $userCols, true))        $insertUser['nama'] = $namaBooking;
+            if (in_array('email', $userCols, true))       $insertUser['email'] = $emailBooking;
+            if (in_array('password', $userCols, true))    $insertUser['password'] = Hash::make($defaultPassword);
+            if (in_array('role', $userCols, true))        $insertUser['role'] = 'Penyewa';
+            if (in_array('nomor_kamar', $userCols, true)) $insertUser['nomor_kamar'] = $nomorKamar;
+            if (in_array('no_hp', $userCols, true))       $insertUser['no_hp'] = $noHpBooking;
+            if (in_array('no_tlp', $userCols, true))      $insertUser['no_tlp'] = $noHpBooking;
+            if (in_array('created_at', $userCols, true))  $insertUser['created_at'] = $waktuSekarang;
+            if (in_array('updated_at', $userCols, true))  $insertUser['updated_at'] = $waktuSekarang;
+            $userId = DB::table('users')->insertGetId($insertUser);
+        }
+
+        if ($userId && in_array('user_id', $bookingCols, true)) {
+            $syncBooking = ['user_id' => $userId];
+            if (in_array('updated_at', $bookingCols, true)) {
+                $syncBooking['updated_at'] = $waktuSekarang;
+            }
+            DB::table('bookings')->where('id', $id)->update($syncBooking);
+        }
+
+        // 4. Otomatis buatkan tagihan awal di tabel tagihans jika belum ada
+        if ($userId && Schema::hasTable('tagihans')) {
+            $sudahAdaTagihan = DB::table('tagihans')->where('user_id', $userId)->exists();
+            if (!$sudahAdaTagihan) {
+                $tCols = Schema::getColumnListing('tagihans');
+                $tInsert = ['user_id' => $userId];
+                $bulanLabel = $waktuSekarang->copy()->locale('id')->translatedFormat('F Y');
+                $jatuhTempo = $waktuSekarang->copy()->addMonth()->format('Y-m-d');
+
+                if (in_array('nomor_kamar', $tCols, true))       $tInsert['nomor_kamar'] = $nomorKamar;
+                if (in_array('bulan_tagihan', $tCols, true))     $tInsert['bulan_tagihan'] = $bulanLabel;
+                if (in_array('bulan', $tCols, true))             $tInsert['bulan'] = $bulanLabel;
+                if (in_array('jumlah', $tCols, true))            $tInsert['jumlah'] = 1300000;
+                if (in_array('nominal', $tCols, true))           $tInsert['nominal'] = 1300000;
+                if (in_array('jatuh_tempo', $tCols, true))       $tInsert['jatuh_tempo'] = $jatuhTempo;
+                if (in_array('metode_pembayaran', $tCols, true)) $tInsert['metode_pembayaran'] = 'Midtrans';
+                if (in_array('status_pembayaran', $tCols, true)) $tInsert['status_pembayaran'] = 'Belum Lunas';
+                if (in_array('status', $tCols, true))            $tInsert['status'] = 'Belum Lunas';
+                if (in_array('created_at', $tCols, true))        $tInsert['created_at'] = $waktuSekarang;
+                if (in_array('updated_at', $tCols, true))        $tInsert['updated_at'] = $waktuSekarang;
+                DB::table('tagihans')->insert($tInsert);
             }
         }
 
-        return back()->with('success', 'Booking berhasil di-ACC! User otomatis menjadi Penyewa (' . $nomorKamar . ') dan tagihan sewa telah dibuat.');
-    }
-    public function rejectBooking($id)
-    {
-        if ($redirect = $this->cekAksesAdmin()) return $redirect;
-
-        $booking = DB::table('bookings')->where('id', $id)->first();
-        if ($booking) {
-            DB::table('bookings')->where('id', $id)->update([
-                'status' => 'Gagal',
-                'updated_at' => now(),
-            ]);
-            return back()->with('error_msg', "Pengajuan booking atas nama {$booking->nama} telah ditolak.");
+        $pesanSukses = 'Booking berhasil di-ACC untuk ' . $nomorKamar . '.';
+        if (!$user && $emailBooking !== '') {
+            $pesanSukses .= ' Akun penyewa telah dibuat (' . $emailBooking . ') dengan password awal: ' . $defaultPassword;
         }
 
-        return back();
+        return back()->with('success', $pesanSukses);
     }
-
     // ==========================================
     // PENGADUAN FASILITAS (LANGSUNG VIA AKUN PENYEWA)
     // ==========================================
@@ -928,7 +962,19 @@ class KostController extends Controller
             ->orderBy('id', 'desc')
             ->get();
 
-        $pengumumans = DB::table('pengumumans')->get();
+        $pengumumans = collect();
+        if (Schema::hasTable('pengumumans')) {
+            $queryPengumuman = DB::table('pengumumans');
+
+            if (Schema::hasColumn('pengumumans', 'user_id')) {
+                $queryPengumuman->where(function ($query) use ($userId) {
+                    $query->whereNull('user_id')
+                          ->orWhere('user_id', $userId);
+                });
+            }
+
+            $pengumumans = $queryPengumuman->orderByDesc('id')->get();
+        }
 
         return view('penyewa.dashboard', compact(
             'user',
@@ -1067,9 +1113,19 @@ class KostController extends Controller
         $userId = session('penyewa_id');
         $user = DB::table('users')->where('id', $userId)->first();
 
-        $pengumumans = Schema::hasTable('pengumumans')
-            ? DB::table('pengumumans')->orderByDesc('id')->get()
-            : collect();
+        $pengumumans = collect();
+        if (Schema::hasTable('pengumumans')) {
+            $queryPengumuman = DB::table('pengumumans');
+
+            if (Schema::hasColumn('pengumumans', 'user_id')) {
+                $queryPengumuman->where(function ($query) use ($userId) {
+                    $query->whereNull('user_id')
+                          ->orWhere('user_id', $userId);
+                });
+            }
+
+            $pengumumans = $queryPengumuman->orderByDesc('id')->get();
+        }
 
         $pesans = collect();
         if (Schema::hasTable('pesans')) {
@@ -1683,5 +1739,72 @@ class KostController extends Controller
         $pengaduans = $riwayatPengaduan;
 
         return view('penyewa.pengaduan', compact('user', 'tab', 'riwayatPengaduan', 'pengaduans'));
+    }
+
+    public function adminPengumuman()
+    {
+        if ($redirect = $this->cekAksesAdmin()) return $redirect;
+
+        $pengumumans = Schema::hasTable('pengumumans')
+            ? DB::table('pengumumans')
+                ->leftJoin('users', 'pengumumans.user_id', '=', 'users.id')
+                ->select(
+                    'pengumumans.*',
+                    'users.name as nama_penerima',
+                    'users.nomor_kamar as kamar_penerima'
+                )
+                ->orderByDesc('pengumumans.id')
+                ->get()
+            : collect();
+
+        $daftarPenyewa = DB::table('users')
+            ->whereRaw('LOWER(COALESCE(role, "")) = ?', ['penyewa'])
+            ->orderBy('nomor_kamar')
+            ->get();
+
+        return \Illuminate\Support\Facades\View::file(
+            resource_path('views/admin/pesan.pengumuman.blade.php'),
+            compact('pengumumans', 'daftarPenyewa')
+        );
+    }
+
+    public function storePengumuman(Request $request)
+    {
+        if ($redirect = $this->cekAksesAdmin()) return $redirect;
+
+        $request->validate([
+            'target_tipe' => 'required|in:umum,personal',
+            'user_id' => 'required_if:target_tipe,personal|nullable|integer',
+            'judul' => 'required|string|max:255',
+            'isi' => 'required|string',
+            'kategori' => 'required|string',
+        ]);
+
+        $targetUserId = ($request->target_tipe === 'personal') ? (int) $request->user_id : null;
+
+        DB::table('pengumumans')->insert([
+            'user_id' => $targetUserId,
+            'judul' => $request->judul,
+            'isi' => $request->isi,
+            'kategori' => $targetUserId ? 'Pesan Pribadi' : $request->kategori,
+            'dibuat_oleh' => session('admin_name') ?? session('user_name') ?? 'Admin',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $pesanSukses = $targetUserId
+            ? 'Pesan khusus berhasil dikirim ke penyewa yang dipilih!'
+            : 'Pengumuman umum berhasil dipublikasikan ke seluruh penyewa!';
+
+        return back()->with('success', $pesanSukses);
+    }
+
+    public function destroyPengumuman($id)
+    {
+        if ($redirect = $this->cekAksesAdmin()) return $redirect;
+
+        DB::table('pengumumans')->where('id', $id)->delete();
+
+        return back()->with('success', 'Pengumuman / pesan berhasil dihapus.');
     }
 }

@@ -33,6 +33,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/booking', [KostController::class, 'adminBooking'])->name('booking');
     Route::post('/booking/{id}/approve', [KostController::class, 'approveBooking'])->name('booking.approve');
     Route::post('/booking/{id}/reject', [KostController::class, 'rejectBooking'])->name('booking.reject');
+
+    // Kelola Pengumuman & Pesan Khusus (Admin)
+    Route::get('/pengumuman', [KostController::class, 'adminPengumuman'])->name('pengumuman');
+    Route::post('/pengumuman', [KostController::class, 'storePengumuman'])->name('pengumuman.store');
+    Route::delete('/pengumuman/{id}', [KostController::class, 'destroyPengumuman'])->name('pengumuman.destroy');
 });
 
 // Portal Khusus Petugas (/petugas)

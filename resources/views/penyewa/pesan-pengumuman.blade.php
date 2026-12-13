@@ -3,7 +3,7 @@
 
 @section('navbar')
     @include('components.navbar-dashboard', [
-        'title' => '...', // Sesuaikan judul masing-masing halaman
+        'title' => 'Pesan & Pengumuman',
         'homeUrl' => route('penyewa.dashboard'),
         'menus' => [
             ['label' => 'Dashboard Penyewa', 'url' => route('penyewa.dashboard')],

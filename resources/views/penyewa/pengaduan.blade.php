@@ -210,7 +210,9 @@
                             <th class="py-3 px-4 border-r border-marun font-semibold">Kategori</th>
                             <th class="py-3 px-4 border-r border-marun font-semibold">Deskripsi</th>
                             <th class="py-3 px-4 border-r border-marun font-semibold">Prioritas</th>
-                            <th class="py-3 px-4 font-semibold">Status</th>
+                            <th class="py-3 px-4 border-r border-marun font-semibold">Status</th>
+                            <th class="py-3 px-4 border-r border-marun font-semibold">Catatan Petugas</th>
+                            <th class="py-3 px-4 font-semibold">Bukti Perbaikan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-marun/40">
@@ -230,15 +232,30 @@
                                 {{ $item->deskripsi ?? $item->isi ?? '-' }}
                             </td>
                             <td class="py-3.5 px-4 border-r border-marun/40">{{ $item->prioritas ?? 'Sedang' }}</td>
-                            <td class="py-3.5 px-4">
+                            <td class="py-3.5 px-4 border-r border-marun/40">
                                 <span class="px-3 py-1 rounded-full text-xs font-semibold {{ in_array(strtolower($st), ['selesai', 'ditangani']) ? 'bg-[#8DF58C] text-marun' : 'bg-[#EFE365] text-marun' }}">
                                     {{ $st }}
                                 </span>
                             </td>
+                            <td class="py-3.5 px-4 border-r border-marun/40 text-left">
+                                {{ !empty($item->tanggapan_petugas) ? $item->tanggapan_petugas : (!empty($item->tanggapan) ? $item->tanggapan : '-') }}
+                            </td>
+                            <td class="py-3.5 px-4">
+                                @if(!empty($item->bukti_perbaikan))
+                                    <a href="{{ asset('storage/' . $item->bukti_perbaikan) }}" target="_blank" class="inline-block group">
+                                        <img src="{{ asset('storage/' . $item->bukti_perbaikan) }}"
+                                             alt="Bukti Perbaikan"
+                                             class="w-16 h-16 object-cover rounded-xl border border-marun/40 mx-auto group-hover:opacity-80 transition">
+                                        <span class="block text-[11px] underline mt-1">Lihat Foto</span>
+                                    </a>
+                                @else
+                                    <span class="text-marun/50 text-xs">Belum ada</span>
+                                @endif
+                            </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="6" class="py-8 text-center text-marun/60">
+                            <td colspan="8" class="py-8 text-center text-marun/60">
                                 Belum ada pengaduan yang diajukan.
                             </td>
                         </tr>

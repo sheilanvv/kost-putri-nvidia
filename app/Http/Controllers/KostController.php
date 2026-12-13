@@ -11,8 +11,6 @@ use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\View;
 
-
-
 class KostController extends Controller
 {
     public function home()
@@ -64,7 +62,7 @@ class KostController extends Controller
         return view('sewa', compact('bookingUser', 'userPenyewa', 'fasilitasAktif'));
     }
 
-   public function storeBooking(Request $request)
+    public function storeBooking(Request $request)
     {
         $request->validate([
             'nama' => 'required|string',
@@ -85,9 +83,9 @@ class KostController extends Controller
         // Cek apakah kamar sedang dibooking / sudah di-ACC di tabel bookings
         $terisiBooking = Schema::hasTable('bookings') && Schema::hasColumn('bookings', 'nomor_kamar')
             ? DB::table('bookings')
-                ->whereIn('status', ['Berhasil', 'Diterima', 'Disetujui', 'Menunggu', 'Pending'])
-                ->where('nomor_kamar', $nomorKamar)
-                ->exists()
+            ->whereIn('status', ['Berhasil', 'Diterima', 'Disetujui', 'Menunggu', 'Pending'])
+            ->where('nomor_kamar', $nomorKamar)
+            ->exists()
             : false;
 
         if ($terisiUser || $terisiBooking) {
@@ -560,8 +558,8 @@ class KostController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('users.name', 'like', "%{$search}%")
-                  ->orWhere('users.nomor_kamar', 'like', "%{$search}%")
-                  ->orWhere('tagihans.bulan_tagihan', 'like', "%{$search}%");
+                    ->orWhere('users.nomor_kamar', 'like', "%{$search}%")
+                    ->orWhere('tagihans.bulan_tagihan', 'like', "%{$search}%");
             });
         }
 
@@ -593,14 +591,14 @@ class KostController extends Controller
             $query->where('status', $request->status);
         }
 
-       $bookings = \Illuminate\Support\Facades\DB::table('bookings')
-    ->orderBy('id', 'desc')
-    ->get();
+        $bookings = \Illuminate\Support\Facades\DB::table('bookings')
+            ->orderBy('id', 'desc')
+            ->get();
 
         return view('admin.booking', compact('bookings'));
     }
 
-public function approveBooking($id)
+    public function approveBooking($id)
     {
         $booking = DB::table('bookings')->where('id', $id)->first();
         if (!$booking) {
@@ -753,6 +751,7 @@ public function approveBooking($id)
 
         return back()->with('success', $pesanSukses);
     }
+
     // ==========================================
     // PENGADUAN FASILITAS (LANGSUNG VIA AKUN PENYEWA)
     // ==========================================
@@ -1150,7 +1149,7 @@ public function approveBooking($id)
             if (Schema::hasColumn('pengumumans', 'user_id')) {
                 $queryPengumuman->where(function ($query) use ($userId) {
                     $query->whereNull('user_id')
-                          ->orWhere('user_id', $userId);
+                        ->orWhere('user_id', $userId);
                 });
             }
 
@@ -1167,7 +1166,7 @@ public function approveBooking($id)
         ));
     }
 
-   // ==========================================
+    // ==========================================
     // HALAMAN TAGIHAN & ROOM CHAT PENYEWA
     // ==========================================
 
@@ -1185,13 +1184,13 @@ public function approveBooking($id)
         // Otomatis sinkronkan status Penyewa jika booking atas nama/email user ini sudah di-ACC
         $bookingAcc = Schema::hasTable('bookings')
             ? DB::table('bookings')
-                ->where(function ($q) use ($user) {
-                    $q->where('email', $user->email)
-                      ->orWhere('nama', $user->name);
-                })
-                ->whereIn('status', ['Berhasil', 'Diterima', 'Disetujui'])
-                ->orderByDesc('id')
-                ->first()
+            ->where(function ($q) use ($user) {
+                $q->where('email', $user->email)
+                    ->orWhere('nama', $user->name);
+            })
+            ->whereIn('status', ['Berhasil', 'Diterima', 'Disetujui'])
+            ->orderByDesc('id')
+            ->first()
             : null;
 
         if (strtolower(trim($user->role ?? '')) !== 'penyewa' && $bookingAcc) {
@@ -1245,7 +1244,6 @@ public function approveBooking($id)
 
         return view('penyewa.tagihan', compact('user', 'tagihanAktif', 'riwayatTagihan'));
     }
-
 
     public function buatTagihanBulanDepan()
     {
@@ -1301,7 +1299,7 @@ public function approveBooking($id)
             if (Schema::hasColumn('pengumumans', 'user_id')) {
                 $queryPengumuman->where(function ($query) use ($userId) {
                     $query->whereNull('user_id')
-                          ->orWhere('user_id', $userId);
+                        ->orWhere('user_id', $userId);
                 });
             }
 
@@ -1312,13 +1310,18 @@ public function approveBooking($id)
         if (Schema::hasTable('pesans')) {
             $query = DB::table('pesans')
                 ->leftJoin('users', 'pesans.pengirim_id', '=', 'users.id')
-                ->select('pesans.*', 'users.name as nama_pengirim', 'users.role as role_pengirim', 'users.nomor_kamar')
+                ->select(
+                    'pesans.*',
+                    'users.name as nama_pengirim',
+                    'users.role as role_pengirim',
+                    'users.nomor_kamar'
+                )
                 ->orderBy('pesans.id', 'asc');
 
             if (Schema::hasColumn('pesans', 'pengirim_id') && Schema::hasColumn('pesans', 'penerima_id')) {
                 $query->where(function ($q) use ($userId) {
                     $q->where('pesans.pengirim_id', $userId)
-                      ->orWhere('pesans.penerima_id', $userId);
+                        ->orWhere('pesans.penerima_id', $userId);
                 });
             } elseif (Schema::hasColumn('pesans', 'pengirim_id')) {
                 $query->where('pesans.pengirim_id', $userId);
@@ -1415,8 +1418,13 @@ public function approveBooking($id)
             'updated_at' => now(),
         ];
 
+        $isiTanggapan = $request->tanggapan_petugas ?? $request->tanggapan ?? $request->catatan;
+
+        if (Schema::hasColumn('pengaduans', 'tanggapan_petugas')) {
+            $dataUpdate['tanggapan_petugas'] = $isiTanggapan;
+        }
         if (Schema::hasColumn('pengaduans', 'tanggapan')) {
-            $dataUpdate['tanggapan'] = $request->tanggapan;
+            $dataUpdate['tanggapan'] = $isiTanggapan;
         }
 
         if ($request->hasFile('bukti_perbaikan')) {
@@ -1620,7 +1628,7 @@ public function approveBooking($id)
         return back()->with('success', 'Pengumuman baru berhasil dipublikasikan!');
     }
 
-   public function createMidtransToken($id)
+    public function createMidtransToken($id)
     {
         $userId = session('penyewa_id');
         if (!$userId) {
@@ -1705,6 +1713,7 @@ public function approveBooking($id)
 
         return response()->json(['status' => 'ok']);
     }
+
     // =========================================================================
     // 1. ACC BOOKING OLEH ADMIN (Diterima jadi Penyewa -> Otomatis Buat Tagihan Belum Lunas)
     // =========================================================================
@@ -1831,6 +1840,7 @@ public function approveBooking($id)
 
         return back()->with('success', 'Data pengguna dan seluruh riwayat booking/tagihannya berhasil dihapus.');
     }
+
     public function tagihanPenyewa()
     {
         $userId = session('penyewa_id') ?? session('user_id');
@@ -1865,18 +1875,19 @@ public function approveBooking($id)
 
         $kamarBooking = Schema::hasTable('bookings') && Schema::hasColumn('bookings', 'nomor_kamar')
             ? DB::table('bookings')
-                ->whereIn('status', ['Berhasil', 'Diterima', 'Disetujui', 'Menunggu', 'Pending'])
-                ->whereNotNull('nomor_kamar')
-                ->where('nomor_kamar', '!=', '')
-                ->pluck('nomor_kamar')
-                ->toArray()
+            ->whereIn('status', ['Berhasil', 'Diterima', 'Disetujui', 'Menunggu', 'Pending'])
+            ->whereNotNull('nomor_kamar')
+            ->where('nomor_kamar', '!=', '')
+            ->pluck('nomor_kamar')
+            ->toArray()
             : [];
 
         $kamarTerpakai = array_unique(array_merge($kamarUser, $kamarBooking));
 
         return view('booking', compact('kamarTerpakai'));
     }
-   public function updateStatusPembayaran(Request $request, $id)
+
+    public function updateStatusPembayaran(Request $request, $id)
     {
         $cols = Schema::getColumnListing('tagihans');
         $update = [];
@@ -1893,7 +1904,8 @@ public function approveBooking($id)
 
         return response()->json(['success' => true, 'status' => 'Lunas']);
     }
-   public function pengaduanCek(Request $request)
+
+    public function pengaduanCek(Request $request)
     {
         $userId = session('penyewa_id') ?? session('user_id');
         if (!$userId) {
@@ -1912,9 +1924,9 @@ public function approveBooking($id)
 
         $riwayatPengaduan = Schema::hasTable('pengaduans')
             ? DB::table('pengaduans')
-                ->where('user_id', $userId)
-                ->orderByDesc('id')
-                ->get()
+            ->where('user_id', $userId)
+            ->orderByDesc('id')
+            ->get()
             : collect();
 
         $pengaduans = $riwayatPengaduan;
@@ -1928,24 +1940,13 @@ public function approveBooking($id)
 
         $pengumumans = Schema::hasTable('pengumumans')
             ? DB::table('pengumumans')
-                ->leftJoin('users', 'pengumumans.user_id', '=', 'users.id')
-                ->select(
-                    'pengumumans.*',
-                    'users.name as nama_penerima',
-                    'users.nomor_kamar as kamar_penerima'
-                )
-                ->orderByDesc('pengumumans.id')
-                ->get()
+            ->orderByDesc('id')
+            ->get()
             : collect();
-
-        $daftarPenyewa = DB::table('users')
-            ->whereRaw('LOWER(COALESCE(role, "")) = ?', ['penyewa'])
-            ->orderBy('nomor_kamar')
-            ->get();
 
         return \Illuminate\Support\Facades\View::file(
             resource_path('views/admin/pesan.pengumuman.blade.php'),
-            compact('pengumumans', 'daftarPenyewa')
+            compact('pengumumans')
         );
     }
 
@@ -1954,30 +1955,22 @@ public function approveBooking($id)
         if ($redirect = $this->cekAksesAdmin()) return $redirect;
 
         $request->validate([
-            'target_tipe' => 'required|in:umum,personal',
-            'user_id' => 'required_if:target_tipe,personal|nullable|integer',
             'judul' => 'required|string|max:255',
             'isi' => 'required|string',
-            'kategori' => 'required|string',
+            'kategori' => 'nullable|string',
         ]);
 
-        $targetUserId = ($request->target_tipe === 'personal') ? (int) $request->user_id : null;
-
         DB::table('pengumumans')->insert([
-            'user_id' => $targetUserId,
+            'user_id' => null,
             'judul' => $request->judul,
             'isi' => $request->isi,
-            'kategori' => $targetUserId ? 'Pesan Pribadi' : $request->kategori,
+            'kategori' => $request->kategori ?: 'Info Umum',
             'dibuat_oleh' => session('admin_name') ?? session('user_name') ?? 'Admin',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
-        $pesanSukses = $targetUserId
-            ? 'Pesan khusus berhasil dikirim ke penyewa yang dipilih!'
-            : 'Pengumuman umum berhasil dipublikasikan ke seluruh penyewa!';
-
-        return back()->with('success', $pesanSukses);
+        return back()->with('success', 'Pengumuman umum berhasil dipublikasikan ke seluruh penyewa!');
     }
 
     public function destroyPengumuman($id)
@@ -2142,7 +2135,12 @@ public function approveBooking($id)
                 $q = DB::table('bookings');
                 if (in_array('status', $bookingCols, true)) {
                     $q->whereNotIn(DB::raw('LOWER(TRIM(COALESCE(status, "")))'), [
-                        'ditolak', 'rejected', 'batal', 'cancelled', 'selesai', 'expired'
+                        'ditolak',
+                        'rejected',
+                        'batal',
+                        'cancelled',
+                        'selesai',
+                        'expired'
                     ]);
                 }
                 foreach ($q->pluck($kolomKamar) as $km) {
@@ -2361,7 +2359,8 @@ public function approveBooking($id)
 
         return back()->with('success', 'Informasi & status ' . urldecode((string) $nomorKamar) . ' berhasil diperbarui.');
     }
-private function resolveFasilitasIcon(array $fasilitas): string
+
+    private function resolveFasilitasIcon(array $fasilitas): string
     {
         if (!empty($fasilitas['ikon'])) {
             return trim((string) $fasilitas['ikon']);
@@ -2401,5 +2400,4 @@ private function resolveFasilitasIcon(array $fasilitas): string
 
         return 'check-circle-2';
     }
-    
 }

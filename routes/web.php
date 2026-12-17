@@ -9,8 +9,8 @@ Route::get('/sewa-kost', [KostController::class, 'sewa'])->name('sewa');
 Route::post('/booking', [KostController::class, 'storeBooking'])->name('booking.store');
 
 // Pengaduan Penyewa
-Route::get('/pengaduan', [KostController::class, 'pengaduanIndex'])->name('pengaduan.cek');
-Route::post('/pengaduan/store', [KostController::class, 'storePengaduan'])->name('pengaduan.store');
+Route::get('/pengaduan', [KostController::class, 'pengaduanCek'])->name('pengaduan.cek');
+Route::post('/pengaduan', [KostController::class, 'storePengaduan'])->name('pengaduan.store');
 
 // Autentikasi Terpadu & Google OAuth
 Route::get('/login', [KostController::class, 'showLogin'])->name('login');
@@ -28,13 +28,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [KostController::class, 'adminDashboard'])->name('dashboard');
     Route::get('/pengguna', [KostController::class, 'adminPengguna'])->name('pengguna');
     Route::post('/pengguna', [KostController::class, 'storePenggunaAdmin'])->name('pengguna.store');
-    Route::put('/pengguna/{id}', [KostController::class, 'updatePenggunaAdmin'])->name('pengaduan.update');
+    Route::put('/pengguna/{id}', [KostController::class, 'updatePenggunaAdmin'])->name('pengguna.update');
+    Route::delete('/pengguna/{id}', [KostController::class, 'destroyPengguna'])->name('pengguna.destroy');
+
     Route::get('/pengaduan', [KostController::class, 'adminPengaduan'])->name('pengaduan');
     Route::get('/transaksi', [KostController::class, 'adminTransaksi'])->name('transaksi');
 
     Route::get('/booking', [KostController::class, 'adminBooking'])->name('booking');
     Route::post('/booking/{id}/approve', [KostController::class, 'approveBooking'])->name('booking.approve');
+    Route::post('/booking/{id}/acc', [KostController::class, 'accBooking'])->name('booking.acc');
     Route::post('/booking/{id}/reject', [KostController::class, 'rejectBooking'])->name('booking.reject');
+    Route::delete('/booking/{id}', [KostController::class, 'destroyBooking'])->name('booking.destroy');
 
     // Kelola Fasilitas, Kategori Kerusakan & Ketersediaan Kamar Kost (Admin)
     Route::get('/kelola-kost', [KostController::class, 'adminKelolaKost'])->name('kelola_kost');
@@ -75,27 +79,11 @@ Route::prefix('petugas')->name('petugas.')->group(function () {
 // Portal Khusus Penyewa (/penyewa)
 Route::prefix('penyewa')->name('penyewa.')->group(function () {
     Route::get('/dashboard', [KostController::class, 'penyewaDashboard'])->name('dashboard');
-    Route::get('/tagihan', [KostController::class, 'penyewaTagihan'])->name('tagihan');
-    Route::post('/tagihan/{id}/bayar', [KostController::class, 'bayarTagihanMidtrans'])->name('tagihan.bayar');
+    Route::get('/tagihan', [KostController::class, 'tagihanPenyewa'])->name('tagihan');
+    Route::post('/tagihan/bulan-depan', [KostController::class, 'buatTagihanBulanDepan'])->name('tagihan.bulan_depan');
+    Route::post('/tagihan/{id}/midtrans-token', [KostController::class, 'createMidtransToken'])->name('midtrans.token');
+    Route::post('/tagihan/{id}/midtrans-success', [KostController::class, 'confirmMidtransPayment'])->name('midtrans.success');
 
     Route::get('/pesan-pengumuman', [KostController::class, 'penyewaPesanPengumuman'])->name('pesan_pengumuman');
     Route::post('/pesan-pengumuman', [KostController::class, 'penyewaStorePesan'])->name('pesan.store');
 });
-
-Route::post('/penyewa/tagihan/{id}/midtrans-token', [KostController::class, 'createMidtransToken'])->name('penyewa.midtrans.token');
-Route::post('/penyewa/tagihan/{id}/midtrans-success', [KostController::class, 'confirmMidtransPayment'])->name('penyewa.midtrans.success');
-
-Route::post('/admin/booking/{id}/acc', [KostController::class, 'accBooking'])->name('admin.booking.acc');
-Route::post('/penyewa/tagihan/{id}/midtrans-token', [KostController::class, 'createMidtransToken'])->name('penyewa.midtrans.token');
-Route::post('/penyewa/tagihan/{id}/midtrans-success', [KostController::class, 'confirmMidtransPayment'])->name('penyewa.midtrans.success');
-
-Route::delete('/admin/pengguna/{id}', [KostController::class, 'destroyPengguna'])->name('admin.pengguna.destroy');
-
-// Route Penyewa: Tagihan, Tagihan Bulan Depan, & Pengaduan
-Route::get('/penyewa/tagihan', [KostController::class, 'tagihanPenyewa'])->name('penyewa.tagihan');
-Route::post('/penyewa/tagihan/bulan-depan', [KostController::class, 'buatTagihanBulanDepan'])->name('penyewa.tagihan.bulan_depan');
-
-Route::get('/pengaduan', [KostController::class, 'pengaduanCek'])->name('pengaduan.cek');
-Route::post('/pengaduan', [KostController::class, 'storePengaduan'])->name('pengaduan.store');
-
-Route::post('/penyewa/tagihan/bulan-depan', [KostController::class, 'buatTagihanBulanDepan'])->name('penyewa.tagihan.bulan_depan');

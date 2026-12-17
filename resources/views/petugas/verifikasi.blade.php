@@ -16,10 +16,10 @@
 @endsection
 
 @section('content')
-<div class="max-w-7xl mx-auto px-6 py-4">
+<div class="max-w-7xl mx-auto px-6 py-4 text-marun">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <!-- Kiri: Daftar Pengaduan Masuk -->
-        <div class="lg:col-span-5 border border-marun rounded-2xl overflow-hidden">
+        <div class="lg:col-span-5 border border-marun rounded-2xl overflow-hidden bg-krem">
             <div class="px-5 py-3.5 border-b border-marun bg-marun/[0.04] flex items-center justify-between">
                 <div class="flex items-center gap-2 font-medium text-lg text-marun">
                     <i data-lucide="list-checks" class="w-5 h-5"></i>
@@ -30,7 +30,7 @@
             <div class="divide-y divide-marun max-h-[560px] overflow-y-auto">
                 @forelse($semuaPengaduan as $item)
                 <a href="{{ route('petugas.verifikasi', $item->id) }}"
-                    class="block p-4 transition hover:bg-marun/[0.04] {{ isset($detail) && $detail->id === $item->id ? 'bg-marun/[0.08]' : '' }}">
+                    class="block p-4 border-b border-marun last:border-b-0 transition hover:bg-marun/[0.04] {{ isset($detail) && $detail && $detail->id === $item->id ? 'bg-marun/[0.08]' : '' }}">
                     <div class="flex items-center justify-between gap-2">
                         <p class="font-semibold text-marun">{{ $item->pelapor }} <span class="font-normal text-xs opacity-75">({{ $item->lokasi }})</span></p>
                         @php
@@ -58,8 +58,8 @@
         </div>
 
         <!-- Kanan: Detail & Form Update Verifikasi Petugas -->
-        <div class="lg:col-span-7 border border-marun rounded-2xl p-6">
-            @if($detail)
+        <div class="lg:col-span-7 border border-marun rounded-2xl p-6 bg-krem">
+            @if(!empty($detail))
                 <div class="border-b border-marun pb-4 mb-5 flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 class="text-2xl font-semibold text-marun">Detail Laporan #{{ $detail->id }}</h2>
@@ -74,8 +74,8 @@
 
                 <!-- Informasi Kerusakan -->
                 <div class="space-y-3 mb-6 text-sm">
-                    <div class="p-4 rounded-xl border border-marun/40 bg-marun/[0.02]">
-                        <p class="text-xs uppercase tracking-wider text-marun/65 mb-1">Lokasi & Deskripsi Kerusakan</p>
+                    <div class="p-4 rounded-xl border border-marun bg-marun/[0.02]">
+                        <p class="text-xs uppercase tracking-wider text-marun/65 mb-1">Lokasi &amp; Deskripsi Kerusakan</p>
                         <p class="font-semibold text-base text-marun">{{ $detail->lokasi }}</p>
                         <p class="text-marun/90 mt-1">{{ $detail->deskripsi }}</p>
                     </div>
@@ -134,8 +134,9 @@
                     </div>
                 </form>
             @else
-                <div class="py-16 text-center text-marun/70">
-                    Tidak ada laporan pengaduan yang dipilih.
+                <div class="py-20 text-center text-marun/70 space-y-2">
+                    <p class="text-base font-medium text-marun">Belum ada laporan pengaduan yang dipilih.</p>
+                    <p class="text-xs text-marun/75">Klik salah satu laporan di daftar sebelah kiri untuk melihat detail dan verifikasi.</p>
                 </div>
             @endif
         </div>

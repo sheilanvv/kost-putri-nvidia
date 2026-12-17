@@ -2,24 +2,24 @@
 @section('title', 'Verifikasi Booking')
 
 @section('navbar')
-    @include('components.navbar-dashboard', [
-        'title' => 'Verifikasi Booking', 
-        'homeUrl' => route('admin.dashboard'),
-        'menus' => [
-            ['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
-            ['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
-            ['label' => 'Kelola Data Kost', 'url' => route('admin.kelola_kost')],
-            ['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
-            ['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
-            ['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
-            ['label' => 'Pengumuman & Pesan', 'url' => route('admin.pengumuman')],
-            ['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
-        ]
-    ])
+@include('components.navbar-dashboard', [
+'title' => 'Verifikasi Booking',
+'homeUrl' => route('admin.dashboard'),
+'menus' => [
+['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
+['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
+['label' => 'Kelola Data Kost', 'url' => route('admin.kelola_kost')],
+['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
+['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
+['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
+['label' => 'Pengumuman & Pesan', 'url' => route('admin.pengumuman')],
+['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
+]
+])
 @endsection
 
 @section('content')
-<div class="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 text-marun">
     @if(session('success'))
     <div class="mb-4 p-3.5 rounded-xl bg-green-200 border border-green-600 text-green-900 font-sans text-sm">
         {{ session('success') }}
@@ -47,7 +47,7 @@
                 <option value="Semua Status" {{ request('status') === 'Semua Status' ? 'selected' : '' }}>Semua Status</option>
                 <option value="Berhasil" {{ request('status') === 'Berhasil' ? 'selected' : '' }}>Diterima / Berhasil</option>
                 <option value="Menunggu" {{ request('status') === 'Menunggu' ? 'selected' : '' }}>Menunggu Verifikasi</option>
-                <option value="Gagal" {{ request('status') === 'Gagal' ? 'selected' : '' }}>Ditolak / Gagal</option>
+                <option value="Ditolak" {{ in_array(request('status'), ['Ditolak', 'Gagal'], true) ? 'selected' : '' }}>Ditolak</option>
             </select>
 
             @if(request('search') || (request('status') && request('status') !== 'Semua Status'))
@@ -58,11 +58,11 @@
 
     <!-- Tabel Verifikasi Booking (Responsif & Dropdown Tidak Terpotong) -->
     <div class="overflow-x-auto pb-28">
-        <div class="border border-marun rounded-xl min-w-[720px]">
-            <table class="w-full text-center border-collapse text-sm md:text-base">
+        <div class="border border-marun rounded-2xl bg-krem min-w-[720px] overflow-hidden">
+            <table class="w-full text-center text-marun border-collapse text-sm">
                 <thead>
-                    <tr class="border-b border-marun bg-marun/5">
-                        <th class="py-3 px-3 md:px-4 border-r border-marun font-semibold">No</th>
+                    <tr class="border-b border-marun bg-marun/[0.04]">
+                        <th class="py-3 px-3 md:px-4 border-r border-marun font-semibold w-12">No</th>
                         <th class="py-3 px-3 md:px-4 border-r border-marun font-semibold">Nama</th>
                         <th class="py-3 px-3 md:px-4 border-r border-marun font-semibold">Nomor Tlp</th>
                         <th class="py-3 px-3 md:px-4 border-r border-marun font-semibold">Email</th>
@@ -70,38 +70,44 @@
                         <th class="py-3 px-3 md:px-4 font-semibold">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-marun">
+                <tbody>
                     @forelse($bookings as $i => $b)
-                    <tr class="hover:bg-marun/5">
+                    @php
+                    $namaTampil = $b->nama ?? $b->nama_lengkap ?? $b->name ?? '-';
+                    $namaEscaped = addslashes((string) $namaTampil);
+                    @endphp
+                    <tr class="border-b border-marun last:border-b-0 hover:bg-marun/[0.02] transition">
                         <td class="py-3.5 px-3 md:px-4 border-r border-marun">{{ $i + 1 }}</td>
                         <td class="py-3.5 px-3 md:px-4 border-r border-marun font-medium">
-                            {{ $b->nama ?? $b->name ?? '-' }}
+                            {{ $namaTampil }}
                             @if(!empty($b->nomor_kamar))
-                                <span class="block text-xs opacity-70">{{ $b->nomor_kamar }}</span>
+                            <span class="block text-xs opacity-70">{{ $b->nomor_kamar }}</span>
                             @endif
                         </td>
-                        <td class="py-3.5 px-3 md:px-4 border-r border-marun">{{ $b->no_hp ?? $b->no_tlp ?? '-' }}</td>
+                        <td class="py-3.5 px-3 md:px-4 border-r border-marun whitespace-nowrap">{{ $b->no_hp ?? $b->no_telepon ?? $b->no_tlp ?? '-' }}</td>
                         <td class="py-3.5 px-3 md:px-4 border-r border-marun break-all">{{ $b->email ?? '-' }}</td>
-                        <td class="py-3.5 px-3 md:px-4 border-r border-marun">
+                        <td class="py-3.5 px-3 md:px-4 border-r border-marun whitespace-nowrap">
                             @php
-                                $statusText = $b->status ?? 'Menunggu';
-                                $statusLower = strtolower($statusText);
-                                $badge = match(true) {
-                                    in_array($statusLower, ['berhasil', 'diterima', 'disetujui']) => 'bg-[#8DF58C] text-black',
-                                    in_array($statusLower, ['gagal', 'ditolak']) => 'bg-[#E52B2B] text-white',
-                                    default => 'bg-[#EFE365] text-black',
-                                };
-                                $labelStatus = match(true) {
-                                    in_array($statusLower, ['berhasil', 'diterima', 'disetujui']) => 'Diterima',
-                                    in_array($statusLower, ['gagal', 'ditolak']) => 'Ditolak',
-                                    default => 'Menunggu Verifikasi',
-                                };
+                            $statusText = trim((string) ($b->status_booking ?? $b->status ?? 'Menunggu'));
+                            $statusLower = strtolower($statusText);
+
+                            $badge = match(true) {
+                            in_array($statusLower, ['berhasil', 'diterima', 'disetujui', 'approved'], true) => 'bg-[#8DF58C] text-marun',
+                            in_array($statusLower, ['ditolak', 'rejected', 'gagal', 'batal', 'cancelled'], true) => 'bg-[#E52B2B] text-white',
+                            default => 'bg-[#EFE365] text-marun',
+                            };
+
+                            $labelStatus = match(true) {
+                            in_array($statusLower, ['berhasil', 'diterima', 'disetujui', 'approved'], true) => 'Diterima',
+                            in_array($statusLower, ['ditolak', 'rejected', 'gagal', 'batal', 'cancelled'], true) => 'Ditolak',
+                            default => 'Menunggu Verifikasi',
+                            };
                             @endphp
-                            <span class="px-4 py-1 rounded-full text-xs md:text-sm font-medium inline-block min-w-[130px] {{ $badge }}">
+                            <span class="px-4 py-1 rounded-full text-xs font-medium inline-block min-w-[130px] {{ $badge }}">
                                 {{ $labelStatus }}
                             </span>
                         </td>
-                        <td class="py-3.5 px-3 md:px-4">
+                        <td class="py-3.5 px-3 md:px-4 whitespace-nowrap">
                             <div class="flex items-center justify-center gap-2.5">
                                 <!-- Tombol Ikon Tulisan dengan Dropdown Diterima / Ditolak -->
                                 <div class="relative inline-block" x-data="{ openAksi: false }">
@@ -116,7 +122,7 @@
                                         style="display: none;">
                                         <!-- Pilihan 1: Diterima (ACC -> Aktif jadi Penyewa & Kirim Tagihan Midtrans) -->
                                         <form action="{{ route('admin.booking.approve', $b->id) }}" method="POST"
-                                            onsubmit="return confirm('Terima / ACC pengajuan sewa atas nama {{ $b->nama ?? $b->name }}?')">
+                                            onsubmit="return confirm('Terima / ACC pengajuan sewa atas nama {{ $namaEscaped }}?')">
                                             @csrf
                                             <button type="submit"
                                                 class="w-full px-3.5 py-2.5 hover:bg-[#8DF58C]/40 flex items-center gap-2 cursor-pointer font-medium">
@@ -127,7 +133,7 @@
 
                                         <!-- Pilihan 2: Ditolak -->
                                         <form action="{{ route('admin.booking.reject', $b->id) }}" method="POST"
-                                            onsubmit="return confirm('Tolak pengajuan sewa atas nama {{ $b->nama ?? $b->name }}?')">
+                                            onsubmit="return confirm('Tolak pengajuan sewa atas nama {{ $namaEscaped }}?')">
                                             @csrf
                                             <button type="submit"
                                                 class="w-full px-3.5 py-2.5 hover:bg-[#E52B2B]/20 flex items-center gap-2 border-t border-marun/20 cursor-pointer font-medium text-red-800">
@@ -138,11 +144,12 @@
                                     </div>
                                 </div>
 
-                                <!-- Tombol Ikon Sampah (Tolak / Gagalkan Cepat) -->
-                                <form action="{{ route('admin.booking.reject', $b->id) }}" method="POST"
-                                    onsubmit="return confirm('Tolak pengajuan sewa atas nama {{ $b->nama ?? $b->name }}?')">
+                                <!-- Tombol Ikon Sampah (Hapus Data / Riwayat Booking) -->
+                                <form action="{{ route('admin.booking.destroy', $b->id) }}" method="POST"
+                                    onsubmit="return confirm('Hapus riwayat booking atas nama {{ $namaEscaped }}?')">
                                     @csrf
-                                    <button type="submit" title="Tolak Pengajuan"
+                                    @method('DELETE')
+                                    <button type="submit" title="Hapus Riwayat Booking"
                                         class="p-1.5 rounded-lg border border-marun hover:bg-red-200 text-red-700 transition cursor-pointer">
                                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                                     </button>

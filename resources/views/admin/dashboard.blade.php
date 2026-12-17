@@ -1,41 +1,41 @@
 @extends('layouts.app')
 @section('navbar')
-    @include('components.navbar-dashboard', [
-        'title' => 'Selamat datang ' . (session('admin_name') ?? session('user_name') ?? 'Admin'),
-        'homeUrl' => route('admin.dashboard'),
-        'menus' => [
-            ['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
-            ['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
-            ['label' => 'Kelola Data Kost', 'url' => route('admin.kelola_kost')],
-            ['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
-            ['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
-            ['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
-            ['label' => 'Pengumuman & Pesan', 'url' => route('admin.pengumuman')],
-            ['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
-        ]
-    ])
+@include('components.navbar-dashboard', [
+'title' => 'Selamat datang ' . (session('admin_name') ?? session('user_name') ?? 'Admin'),
+'homeUrl' => route('admin.dashboard'),
+'menus' => [
+['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
+['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
+['label' => 'Kelola Data Kost', 'url' => route('admin.kelola_kost')],
+['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
+['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
+['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
+['label' => 'Pengumuman & Pesan', 'url' => route('admin.pengumuman')],
+['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
+]
+])
 @endsection
 
 @section('content')
 @php
-    $fasilitasList = $fasilitasList ?? [];
-    $jumlahFasilitasAktif = count(array_filter($fasilitasList, fn($f) => !empty($f['aktif'])));
+$fasilitasList = $fasilitasList ?? [];
+$jumlahFasilitasAktif = count(array_filter($fasilitasList, fn($f) => !empty($f['aktif'])));
 
-    $stats = [
-        ['icon' => 'users', 'value' => $totalPengguna, 'label' => 'Total pengguna'],
-        ['icon' => 'building-2', 'value' => $jumlahFasilitasAktif > 0 ? $jumlahFasilitasAktif : 8, 'label' => 'Fasilitas kost'],
-        ['icon' => 'tag', 'value' => $totalKerusakan, 'label' => 'Total kerusakan'],
-        ['icon' => 'file-text', 'value' => $totalPengaduan, 'label' => 'Total pengaduan'],
-        ['icon' => 'bed', 'value' => $kamarTersedia, 'label' => 'Kamar tersedia'],
-        ['icon' => 'credit-card', 'value' => $totalTransaksi, 'label' => 'Total transaksi'],
-    ];
+$stats = [
+['icon' => 'users', 'value' => $totalPengguna, 'label' => 'Total pengguna'],
+['icon' => 'building-2', 'value' => $jumlahFasilitasAktif > 0 ? $jumlahFasilitasAktif : 8, 'label' => 'Fasilitas kost'],
+['icon' => 'tag', 'value' => $totalKerusakan, 'label' => 'Total kerusakan'],
+['icon' => 'file-text', 'value' => $totalPengaduan, 'label' => 'Total pengaduan'],
+['icon' => 'bed', 'value' => $kamarTersedia, 'label' => 'Kamar tersedia'],
+['icon' => 'credit-card', 'value' => $totalTransaksi, 'label' => 'Total transaksi'],
+];
 
-    $kategoriList = [
-        ['nama' => 'Listrik', 'ikon' => 'zap'],
-        ['nama' => 'Air', 'ikon' => 'droplet'],
-        ['nama' => 'AC', 'ikon' => 'snowflake'],
-        ['nama' => 'Perabotan', 'ikon' => 'armchair'],
-    ];
+$kategoriList = [
+['nama' => 'Listrik', 'ikon' => 'zap'],
+['nama' => 'Air', 'ikon' => 'droplet'],
+['nama' => 'AC', 'ikon' => 'snowflake'],
+['nama' => 'Perabotan', 'ikon' => 'armchair'],
+];
 @endphp
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-6">
@@ -67,7 +67,7 @@
             </div>
         </div>
         <a href="{{ route('admin.pengumuman') }}"
-           class="px-4 py-2 rounded-xl bg-marun text-krem text-xs sm:text-sm font-medium hover:opacity-90 transition">
+            class="px-4 py-2 rounded-xl bg-marun text-krem text-xs sm:text-sm font-medium hover:opacity-90 transition">
             Kelola Pengumuman &amp; Pesan
         </a>
     </div>
@@ -82,7 +82,7 @@
             </div>
         </div>
         <a href="{{ route('admin.kelola_kost') }}"
-           class="px-4 py-2 rounded-xl bg-marun text-krem text-xs sm:text-sm font-medium hover:opacity-90 transition">
+            class="px-4 py-2 rounded-xl bg-marun text-krem text-xs sm:text-sm font-medium hover:opacity-90 transition">
             Kelola Data Kost
         </a>
     </div>
@@ -105,7 +105,7 @@
     <!-- Tabel Pengaduan Terbaru & Kategori Kerusakan -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <!-- Pengaduan Terbaru (8 Kolom) -->
-        <div class="lg:col-span-8 border border-marun rounded-2xl overflow-hidden">
+        <div class="lg:col-span-8 border border-marun rounded-2xl overflow-hidden bg-krem">
             <div class="px-5 py-3.5 border-b border-marun bg-marun/[0.04] flex items-center justify-between">
                 <div class="flex items-center gap-2 font-medium text-base text-marun">
                     <i data-lucide="file-text" class="w-4 h-4"></i>
@@ -114,20 +114,20 @@
                 <a href="{{ route('admin.pengaduan') }}" class="text-xs text-marun hover:underline">Lihat Semua &gt;</a>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-center text-xs border-collapse">
+                <table class="w-full text-center text-xs text-marun border-collapse">
                     <thead>
                         <tr class="border-b border-marun bg-marun/[0.02]">
-                            <th class="py-2.5 px-2 border-r border-marun">No</th>
-                            <th class="py-2.5 px-2 border-r border-marun">Tanggal</th>
-                            <th class="py-2.5 px-2 border-r border-marun">Pelapor</th>
-                            <th class="py-2.5 px-2 border-r border-marun">Kategori</th>
-                            <th class="py-2.5 px-2 border-r border-marun">Lokasi</th>
-                            <th class="py-2.5 px-2">Status</th>
+                            <th class="py-2.5 px-2 border-r border-marun font-semibold">No</th>
+                            <th class="py-2.5 px-2 border-r border-marun font-semibold">Tanggal</th>
+                            <th class="py-2.5 px-2 border-r border-marun font-semibold">Pelapor</th>
+                            <th class="py-2.5 px-2 border-r border-marun font-semibold">Kategori</th>
+                            <th class="py-2.5 px-2 border-r border-marun font-semibold">Lokasi</th>
+                            <th class="py-2.5 px-2 font-semibold">Status</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-marun">
+                    <tbody>
                         @forelse($pengaduanTerbaru as $i => $p)
-                        <tr>
+                        <tr class="border-b border-marun last:border-b-0">
                             <td class="py-2.5 px-2 border-r border-marun">{{ $i + 1 }}</td>
                             <td class="py-2.5 px-2 border-r border-marun">{{ \Carbon\Carbon::parse($p->created_at)->translatedFormat('d M Y') }}</td>
                             <td class="py-2.5 px-2 border-r border-marun">{{ $p->pelapor ?? $p->user->name ?? '-' }}</td>
@@ -135,13 +135,13 @@
                             <td class="py-2.5 px-2 border-r border-marun">{{ $p->lokasi }}</td>
                             <td class="py-2.5 px-2">
                                 @php
-                                    $bg = match($p->status) {
-                                        'Selesai' => 'bg-[#8DF58C]',
-                                        'Belum diperbaiki' => 'bg-[#E52B2B] text-white',
-                                        default => 'bg-[#EFE365]',
-                                    };
+                                $bg = match($p->status) {
+                                'Selesai' => 'bg-[#8DF58C] text-marun',
+                                'Belum diperbaiki' => 'bg-[#E52B2B] text-white',
+                                default => 'bg-[#EFE365] text-marun',
+                                };
                                 @endphp
-                                <span class="px-2.5 py-0.5 rounded-full {{ $bg }}">{{ $p->status }}</span>
+                                <span class="px-2.5 py-0.5 rounded-full font-semibold {{ $bg }}">{{ $p->status }}</span>
                             </td>
                         </tr>
                         @empty
@@ -155,7 +155,7 @@
         </div>
 
         <!-- Ringkasan Kategori Kerusakan (4 Kolom) -->
-        <div class="lg:col-span-4 border border-marun rounded-2xl overflow-hidden">
+        <div class="lg:col-span-4 border border-marun rounded-2xl overflow-hidden bg-krem">
             <div class="px-5 py-3.5 border-b border-marun bg-marun/[0.04] flex items-center gap-2 font-medium text-base text-marun">
                 <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
                 <span>Kategori Pengaduan</span>

@@ -2,69 +2,69 @@
 @section('title', 'Data Pengguna')
 
 @section('navbar')
-    @include('components.navbar-dashboard', [
-        'title' => 'Data Pengguna', 
-        'homeUrl' => route('admin.dashboard'),
-        'menus' => [
-            ['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
-            ['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
-            ['label' => 'Kelola Data Kost', 'url' => route('admin.kelola_kost')],
-            ['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
-            ['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
-            ['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
-            ['label' => 'Pengumuman & Pesan', 'url' => route('admin.pengumuman')],
-            ['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
-        ]
-    ])
+@include('components.navbar-dashboard', [
+'title' => 'Data Pengguna',
+'homeUrl' => route('admin.dashboard'),
+'menus' => [
+['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
+['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
+['label' => 'Kelola Data Kost', 'url' => route('admin.kelola_kost')],
+['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
+['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
+['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
+['label' => 'Pengumuman & Pesan', 'url' => route('admin.pengumuman')],
+['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
+]
+])
 @endsection
 
 @section('content')
 @php
-    $listKamarForm = [
-        'Kamar 1', 'Kamar 2', 'Kamar 3', 'Kamar 4', 'Kamar 5', 'Kamar 6',
-        'Kamar 7', 'Kamar 8', 'Kamar 9', 'Kamar 10', 'Kamar 11', 'Kamar 12', 'Kamar 13',
-    ];
+$listKamarForm = [
+'Kamar 1', 'Kamar 2', 'Kamar 3', 'Kamar 4', 'Kamar 5', 'Kamar 6',
+'Kamar 7', 'Kamar 8', 'Kamar 9', 'Kamar 10', 'Kamar 11', 'Kamar 12', 'Kamar 13',
+];
 
-    $kamarTerpakaiSet = [];
+$kamarTerpakaiSet = [];
 
-    $kamarDariUsers = \Illuminate\Support\Facades\DB::table('users')
-        ->whereRaw('LOWER(COALESCE(role, "")) = ?', ['penyewa'])
-        ->whereNotNull('nomor_kamar')
-        ->pluck('nomor_kamar');
+$kamarDariUsers = \Illuminate\Support\Facades\DB::table('users')
+->whereRaw('LOWER(COALESCE(role, "")) = ?', ['penyewa'])
+->whereNotNull('nomor_kamar')
+->pluck('nomor_kamar');
 
-    foreach ($kamarDariUsers as $km) {
-        $bersih = strtolower(trim((string) $km));
-        if ($bersih !== '') {
-            $kamarTerpakaiSet[$bersih] = true;
-        }
-    }
+foreach ($kamarDariUsers as $km) {
+$bersih = strtolower(trim((string) $km));
+if ($bersih !== '') {
+$kamarTerpakaiSet[$bersih] = true;
+}
+}
 
-    if (\Illuminate\Support\Facades\Schema::hasTable('bookings')) {
-        $bookingCols = \Illuminate\Support\Facades\Schema::getColumnListing('bookings');
-        $queryBooking = \Illuminate\Support\Facades\DB::table('bookings');
+if (\Illuminate\Support\Facades\Schema::hasTable('bookings')) {
+$bookingCols = \Illuminate\Support\Facades\Schema::getColumnListing('bookings');
+$queryBooking = \Illuminate\Support\Facades\DB::table('bookings');
 
-        if (in_array('status', $bookingCols, true)) {
-            $queryBooking->whereNotIn(\Illuminate\Support\Facades\DB::raw('LOWER(TRIM(COALESCE(status, "")))'), [
-                'ditolak', 'rejected', 'batal', 'cancelled', 'selesai', 'expired'
-            ]);
-        }
+if (in_array('status', $bookingCols, true)) {
+$queryBooking->whereNotIn(\Illuminate\Support\Facades\DB::raw('LOWER(TRIM(COALESCE(status, "")))'), [
+'ditolak', 'rejected', 'batal', 'cancelled', 'selesai', 'expired'
+]);
+}
 
-        $kolomKamarBooking = in_array('nomor_kamar', $bookingCols, true)
-            ? 'nomor_kamar'
-            : (in_array('kamar', $bookingCols, true) ? 'kamar' : null);
+$kolomKamarBooking = in_array('nomor_kamar', $bookingCols, true)
+? 'nomor_kamar'
+: (in_array('kamar', $bookingCols, true) ? 'kamar' : null);
 
-        if ($kolomKamarBooking) {
-            foreach ($queryBooking->pluck($kolomKamarBooking) as $kmBooking) {
-                $bersih = strtolower(trim((string) $kmBooking));
-                if ($bersih !== '') {
-                    $kamarTerpakaiSet[$bersih] = true;
-                }
-            }
-        }
-    }
+if ($kolomKamarBooking) {
+foreach ($queryBooking->pluck($kolomKamarBooking) as $kmBooking) {
+$bersih = strtolower(trim((string) $kmBooking));
+if ($bersih !== '') {
+$kamarTerpakaiSet[$bersih] = true;
+}
+}
+}
+}
 @endphp
 
-<div class="max-w-7xl mx-auto px-6 py-4 space-y-5" x-data="{
+<div class="max-w-7xl mx-auto px-6 py-4 space-y-5 text-marun" x-data="{
     openTambah: {{ $errors->any() && old('_form_type') === 'tambah' ? 'true' : 'false' }},
     openEdit: {{ $errors->any() && old('_form_type') === 'edit' ? 'true' : 'false' }},
     editId: {{ old('_edit_id') ? (int) old('_edit_id') : 'null' }},
@@ -105,7 +105,7 @@
                 <select name="role" onchange="this.form.submit()"
                     class="border border-marun rounded-full px-5 py-2.5 text-sm bg-krem text-marun focus:outline-none cursor-pointer">
                     @foreach(['Semua Role', 'Admin', 'Petugas', 'Penyewa', 'Calon Penyewa'] as $r)
-                        <option value="{{ $r }}" {{ request('role') === $r ? 'selected' : '' }}>{{ $r }}</option>
+                    <option value="{{ $r }}" {{ request('role') === $r ? 'selected' : '' }}>{{ $r }}</option>
                     @endforeach
                 </select>
                 <button type="submit" class="bg-marun text-krem px-6 py-2.5 rounded-full text-sm hover:opacity-90 cursor-pointer">
@@ -121,23 +121,23 @@
     </div>
 
     <!-- Tabel Data Pengguna -->
-    <div class="border border-marun rounded-2xl overflow-hidden">
+    <div class="border border-marun rounded-2xl overflow-hidden bg-krem">
         <div class="overflow-x-auto">
-            <table class="w-full text-sm border-collapse">
+            <table class="w-full text-sm text-marun border-collapse">
                 <thead>
-                    <tr class="border-b border-marun bg-marun/[0.04] text-marun">
-                        <th class="py-3 px-3 border-r border-marun text-center font-medium w-12">No</th>
-                        <th class="py-3 px-4 border-r border-marun text-left font-medium">Nama Lengkap</th>
-                        <th class="py-3 px-4 border-r border-marun text-left font-medium">Email</th>
-                        <th class="py-3 px-4 border-r border-marun text-center font-medium">No. HP</th>
-                        <th class="py-3 px-4 border-r border-marun text-center font-medium">Nomor Kamar</th>
-                        <th class="py-3 px-4 border-r border-marun text-center font-medium">Role</th>
-                        <th class="py-3 px-4 text-center font-medium w-40">Aksi</th>
+                    <tr class="border-b border-marun bg-marun/[0.04]">
+                        <th class="py-3 px-3 border-r border-marun text-center font-semibold w-12">No</th>
+                        <th class="py-3 px-4 border-r border-marun text-left font-semibold">Nama Lengkap</th>
+                        <th class="py-3 px-4 border-r border-marun text-left font-semibold">Email</th>
+                        <th class="py-3 px-4 border-r border-marun text-center font-semibold">No. HP</th>
+                        <th class="py-3 px-4 border-r border-marun text-center font-semibold">Nomor Kamar</th>
+                        <th class="py-3 px-4 border-r border-marun text-center font-semibold">Role</th>
+                        <th class="py-3 px-4 text-center font-semibold w-40">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-marun">
+                <tbody>
                     @forelse($penggunas as $i => $u)
-                    <tr class="hover:bg-marun/[0.02] transition">
+                    <tr class="border-b border-marun last:border-b-0 hover:bg-marun/[0.02] transition">
                         <td class="py-3.5 px-3 border-r border-marun text-center">{{ $i + 1 }}</td>
                         <td class="py-3.5 px-4 border-r border-marun font-medium">{{ $u->name }}</td>
                         <td class="py-3.5 px-4 border-r border-marun">{{ $u->email }}</td>
@@ -145,12 +145,12 @@
                         <td class="py-3.5 px-4 border-r border-marun text-center">{{ $u->nomor_kamar ?? '-' }}</td>
                         <td class="py-3.5 px-4 border-r border-marun text-center">
                             @php
-                                $badge = match($u->role) {
-                                    'Admin' => 'bg-marun text-krem',
-                                    'Petugas' => 'bg-[#EFE365] text-marun',
-                                    'Penyewa' => 'bg-[#8DF58C] text-marun',
-                                    default => 'border border-marun text-marun',
-                                };
+                            $badge = match($u->role) {
+                            'Admin' => 'bg-marun text-krem',
+                            'Petugas' => 'bg-[#EFE365] text-marun',
+                            'Penyewa' => 'bg-[#8DF58C] text-marun',
+                            default => 'border border-marun text-marun',
+                            };
                             @endphp
                             <span class="px-3.5 py-1 rounded-full text-xs font-medium inline-block {{ $badge }}">{{ $u->role }}</span>
                         </td>
@@ -169,7 +169,6 @@
                                     Edit
                                 </button>
 
-                                @if(strtolower($u->role ?? '') !== 'admin')
                                 <form action="{{ route('admin.pengguna.destroy', $u->id) }}" method="POST"
                                     onsubmit="return confirm('Yakin ingin menghapus {{ $u->name }} beserta seluruh data booking dan tagihannya?')">
                                     @csrf
@@ -179,7 +178,6 @@
                                         Hapus
                                     </button>
                                 </form>
-                                @endif
                             </div>
                         </td>
                     </tr>
@@ -276,11 +274,11 @@
                         class="w-full bg-krem border border-marun rounded-xl px-3.5 py-2 focus:outline-none">
                         <option value="">-- Pilih Nomor Kamar --</option>
                         @foreach($listKamarForm as $km)
-                            @php $isTaken = isset($kamarTerpakaiSet[strtolower($km)]); @endphp
-                            <option value="{{ $km }}"
-                                :disabled="{{ $isTaken ? 'true' : 'false' }} && editKamar.toLowerCase() !== '{{ strtolower($km) }}'">
-                                {{ $km }}{{ $isTaken ? ' (Sudah Terisi / Dibooking)' : '' }}
-                            </option>
+                        @php $isTaken = isset($kamarTerpakaiSet[strtolower($km)]); @endphp
+                        <option value="{{ $km }}"
+                            :disabled="{{ $isTaken ? 'true' : 'false' }} && editKamar.toLowerCase() !== '{{ strtolower($km) }}'">
+                            {{ $km }}{{ $isTaken ? ' (Sudah Terisi / Dibooking)' : '' }}
+                        </option>
                         @endforeach
                     </select>
                 </div>

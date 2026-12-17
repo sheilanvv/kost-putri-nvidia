@@ -2,24 +2,24 @@
 @section('title', 'Kelola Data Kost')
 
 @section('navbar')
-    @include('components.navbar-dashboard', [
-        'title' => 'Kelola Data Kost',
-        'homeUrl' => route('admin.dashboard'),
-        'menus' => [
-            ['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
-            ['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
-            ['label' => 'Kelola Data Kost', 'url' => route('admin.kelola_kost')],
-            ['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
-            ['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
-            ['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
-            ['label' => 'Pengumuman & Pesan', 'url' => route('admin.pengumuman')],
-            ['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
-        ]
-    ])
+@include('components.navbar-dashboard', [
+'title' => 'Kelola Data Kost',
+'homeUrl' => route('admin.dashboard'),
+'menus' => [
+['label' => 'Dashboard Admin', 'url' => route('admin.dashboard')],
+['label' => 'Data Pengguna', 'url' => route('admin.pengguna')],
+['label' => 'Kelola Data Kost', 'url' => route('admin.kelola_kost')],
+['label' => 'Data Pengaduan', 'url' => route('admin.pengaduan')],
+['label' => 'Data Transaksi', 'url' => route('admin.transaksi')],
+['label' => 'Verifikasi Booking', 'url' => route('admin.booking')],
+['label' => 'Pengumuman & Pesan', 'url' => route('admin.pengumuman')],
+['label' => 'Keluar / Logout', 'url' => route('admin.logout')],
+]
+])
 @endsection
 
 @section('content')
-<div class="max-w-7xl mx-auto px-6 py-4 space-y-6" x-data="{
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-6 text-marun" x-data="{
     tab: 'kamar',
     editFasilitas: null,
     editKategori: null,
@@ -43,7 +43,7 @@
         <button type="button" @click="tab = 'kamar'"
             :class="tab === 'kamar' ? 'bg-marun text-krem' : 'border border-marun text-marun bg-transparent'"
             class="px-5 py-2.5 rounded-full text-sm font-medium transition cursor-pointer">
-            Informasi & Ketersediaan Kamar
+            Informasi &amp; Ketersediaan Kamar
         </button>
         <button type="button" @click="tab = 'fasilitas'"
             :class="tab === 'fasilitas' ? 'bg-marun text-krem' : 'border border-marun text-marun bg-transparent'"
@@ -59,40 +59,40 @@
 
     <!-- 1. INFORMASI & KETERSEDIAAN KAMAR KOST -->
     <div x-show="tab === 'kamar'" class="space-y-4">
-        <div class="border border-marun rounded-2xl overflow-hidden">
+        <div class="border border-marun rounded-2xl overflow-hidden bg-krem">
             <div class="overflow-x-auto">
-                <table class="w-full text-sm border-collapse">
+                <table class="w-full text-sm text-marun border-collapse">
                     <thead>
-                        <tr class="border-b border-marun bg-marun/[0.04] text-marun">
-                            <th class="py-3 px-4 border-r border-marun text-left font-medium">Nomor Kamar</th>
-                            <th class="py-3 px-4 border-r border-marun text-left font-medium">Tipe / Zona</th>
-                            <th class="py-3 px-4 border-r border-marun text-right font-medium">Harga Sewa / Bulan</th>
-                            <th class="py-3 px-4 border-r border-marun text-center font-medium">Ketersediaan</th>
-                            <th class="py-3 px-4 border-r border-marun text-left font-medium">Catatan</th>
-                            <th class="py-3 px-4 text-center font-medium w-28">Aksi</th>
+                        <tr class="border-b border-marun bg-marun/[0.04]">
+                            <th class="py-3 px-4 border-r border-marun text-left font-semibold whitespace-nowrap">Nomor Kamar</th>
+                            <th class="py-3 px-4 border-r border-marun text-left font-semibold whitespace-nowrap">Tipe / Zona</th>
+                            <th class="py-3 px-4 border-r border-marun text-right font-semibold whitespace-nowrap">Harga Sewa / Bulan</th>
+                            <th class="py-3 px-4 border-r border-marun text-center font-semibold whitespace-nowrap">Ketersediaan</th>
+                            <th class="py-3 px-4 border-r border-marun text-left font-semibold">Catatan</th>
+                            <th class="py-3 px-4 text-center font-semibold whitespace-nowrap w-28">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-marun">
+                    <tbody>
                         @foreach($kamarList as $room)
                         @php
-                            $badgeKamar = match($room['status_efektif']) {
-                                'Terisi' => 'bg-red-800 text-white',
-                                'Perbaikan' => 'bg-[#EFE365] text-marun',
-                                'Nonaktif' => 'bg-gray-300 text-marun',
-                                default => 'bg-[#8DF58C] text-marun',
-                            };
+                        $badgeKamar = match($room['status_efektif']) {
+                        'Terisi' => 'bg-red-800 text-white',
+                        'Perbaikan' => 'bg-[#EFE365] text-marun',
+                        'Nonaktif' => 'bg-gray-300 text-marun',
+                        default => 'bg-[#8DF58C] text-marun',
+                        };
                         @endphp
-                        <tr class="hover:bg-marun/[0.02] transition">
-                            <td class="py-3 px-4 border-r border-marun font-medium">{{ $room['nomor_kamar'] }}</td>
-                            <td class="py-3 px-4 border-r border-marun">{{ $room['tipe_kamar'] }}</td>
-                            <td class="py-3 px-4 border-r border-marun text-right">Rp {{ number_format((int) $room['harga_sewa'], 0, ',', '.') }}</td>
-                            <td class="py-3 px-4 border-r border-marun text-center">
+                        <tr class="border-b border-marun last:border-b-0 hover:bg-marun/[0.02] transition">
+                            <td class="py-3 px-4 border-r border-marun font-medium whitespace-nowrap">{{ $room['nomor_kamar'] }}</td>
+                            <td class="py-3 px-4 border-r border-marun whitespace-nowrap">{{ $room['tipe_kamar'] }}</td>
+                            <td class="py-3 px-4 border-r border-marun text-right whitespace-nowrap">Rp {{ number_format((int) $room['harga_sewa'], 0, ',', '.') }}</td>
+                            <td class="py-3 px-4 border-r border-marun text-center whitespace-nowrap">
                                 <span class="px-3.5 py-1 rounded-full text-xs font-medium inline-block {{ $badgeKamar }}">
                                     {{ $room['keterangan_status'] }}
                                 </span>
                             </td>
                             <td class="py-3 px-4 border-r border-marun">{{ $room['catatan'] ?: '-' }}</td>
-                            <td class="py-3 px-4 text-center">
+                            <td class="py-3 px-4 text-center whitespace-nowrap">
                                 <button type="button"
                                     @click="editKamar = @js($room)"
                                     class="border border-marun text-marun hover:bg-marun hover:text-krem text-xs font-medium px-3.5 py-1.5 rounded-full transition cursor-pointer">
@@ -108,8 +108,8 @@
     </div>
 
     <!-- 2. KELOLA FASILITAS KOST -->
-    <div x-show="tab === 'fasilitas'" class="grid grid-cols-1 lg:grid-cols-3 gap-6" style="display: none;">
-        <div class="border border-marun rounded-2xl p-5 h-fit">
+    <div x-show="tab === 'fasilitas'" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start" style="display: none;">
+        <div class="xl:col-span-4 border border-marun rounded-2xl p-5 bg-krem">
             <h3 class="text-lg font-semibold mb-4">Tambah Fasilitas Kost</h3>
             <form action="{{ route('admin.fasilitas.store') }}" method="POST" class="space-y-3 text-sm">
                 @csrf
@@ -134,64 +134,66 @@
                     <input type="checkbox" name="aktif" value="1" checked class="rounded border-marun">
                     <span>Fasilitas Aktif</span>
                 </label>
-                <button type="submit" class="w-full bg-marun text-krem py-2 rounded-xl font-medium hover:opacity-90 cursor-pointer">
+                <button type="submit" class="w-full bg-marun text-krem py-2.5 rounded-xl font-medium hover:opacity-90 cursor-pointer">
                     Simpan Fasilitas
                 </button>
             </form>
         </div>
 
-        <div class="lg:col-span-2 border border-marun rounded-2xl overflow-hidden">
-            <table class="w-full text-sm border-collapse">
-                <thead>
-                    <tr class="border-b border-marun bg-marun/[0.04] text-marun">
-                        <th class="py-3 px-4 border-r border-marun text-left font-medium">Fasilitas</th>
-                        <th class="py-3 px-4 border-r border-marun text-center font-medium">Kategori</th>
-                        <th class="py-3 px-4 border-r border-marun text-left font-medium">Keterangan</th>
-                        <th class="py-3 px-4 border-r border-marun text-center font-medium">Status</th>
-                        <th class="py-3 px-4 text-center font-medium w-32">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-marun">
-                    @forelse($fasilitasList as $f)
-                    <tr>
-                        <td class="py-3 px-4 border-r border-marun font-medium">{{ $f['nama'] }}</td>
-                        <td class="py-3 px-4 border-r border-marun text-center">{{ $f['kategori'] }}</td>
-                        <td class="py-3 px-4 border-r border-marun">{{ $f['keterangan'] ?: '-' }}</td>
-                        <td class="py-3 px-4 border-r border-marun text-center">
-                            <span class="px-3 py-1 rounded-full text-xs {{ !empty($f['aktif']) ? 'bg-[#8DF58C] text-marun' : 'bg-gray-200 text-marun' }}">
-                                {{ !empty($f['aktif']) ? 'Aktif' : 'Nonaktif' }}
-                            </span>
-                        </td>
-                        <td class="py-3 px-4 text-center">
-                            <div class="flex items-center justify-center gap-2">
-                                <button type="button" @click="editFasilitas = @js($f)"
-                                    class="border border-marun text-marun hover:bg-marun hover:text-krem text-xs px-3 py-1 rounded-full cursor-pointer">
-                                    Edit
-                                </button>
-                                <form action="{{ route('admin.fasilitas.destroy', $f['id']) }}" method="POST"
-                                    onsubmit="return confirm('Hapus fasilitas {{ $f['nama'] }}?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="bg-red-700 text-white text-xs px-3 py-1 rounded-full cursor-pointer">
-                                        Hapus
+        <div class="xl:col-span-8 border border-marun rounded-2xl overflow-hidden bg-krem">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-marun border-collapse">
+                    <thead>
+                        <tr class="border-b border-marun bg-marun/[0.04]">
+                            <th class="py-3 px-4 border-r border-marun text-left font-semibold whitespace-nowrap">Fasilitas</th>
+                            <th class="py-3 px-4 border-r border-marun text-center font-semibold whitespace-nowrap">Kategori</th>
+                            <th class="py-3 px-4 border-r border-marun text-left font-semibold min-w-[180px]">Keterangan</th>
+                            <th class="py-3 px-4 border-r border-marun text-center font-semibold whitespace-nowrap">Status</th>
+                            <th class="py-3 px-4 text-center font-semibold whitespace-nowrap w-36">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($fasilitasList as $f)
+                        <tr class="border-b border-marun last:border-b-0 hover:bg-marun/[0.02] transition">
+                            <td class="py-3 px-4 border-r border-marun font-medium whitespace-nowrap">{{ $f['nama'] }}</td>
+                            <td class="py-3 px-4 border-r border-marun text-center whitespace-nowrap">{{ $f['kategori'] }}</td>
+                            <td class="py-3 px-4 border-r border-marun">{{ $f['keterangan'] ?: '-' }}</td>
+                            <td class="py-3 px-4 border-r border-marun text-center whitespace-nowrap">
+                                <span class="px-3 py-1 rounded-full text-xs font-medium inline-block {{ !empty($f['aktif']) ? 'bg-[#8DF58C] text-marun' : 'bg-gray-200 text-marun' }}">
+                                    {{ !empty($f['aktif']) ? 'Aktif' : 'Nonaktif' }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4 text-center whitespace-nowrap">
+                                <div class="flex items-center justify-center gap-2">
+                                    <button type="button" @click="editFasilitas = @js($f)"
+                                        class="border border-marun text-marun hover:bg-marun hover:text-krem text-xs px-3 py-1 rounded-full cursor-pointer">
+                                        Edit
                                     </button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="5" class="py-8 text-center text-marun/70">Belum ada data fasilitas.</td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                                    <form action="{{ route('admin.fasilitas.destroy', $f['id']) }}" method="POST"
+                                        onsubmit="return confirm('Hapus fasilitas {{ $f['nama'] }}?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="bg-red-700 text-white text-xs px-3 py-1 rounded-full cursor-pointer">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="5" class="py-8 text-center text-marun/70">Belum ada data fasilitas.</td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
     <!-- 3. KELOLA KATEGORI KERUSAKAN -->
-    <div x-show="tab === 'kategori'" class="grid grid-cols-1 lg:grid-cols-3 gap-6" style="display: none;">
-        <div class="border border-marun rounded-2xl p-5 h-fit">
+    <div x-show="tab === 'kategori'" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start" style="display: none;">
+        <div class="xl:col-span-4 border border-marun rounded-2xl p-5 bg-krem">
             <h3 class="text-lg font-semibold mb-4">Tambah Kategori Kerusakan</h3>
             <form action="{{ route('admin.kategori_kerusakan.store') }}" method="POST" class="space-y-3 text-sm">
                 @csrf
@@ -213,52 +215,54 @@
                     <input type="text" name="keterangan" placeholder="Opsional"
                         class="w-full bg-transparent border border-marun rounded-xl px-3.5 py-2 focus:outline-none">
                 </div>
-                <button type="submit" class="w-full bg-marun text-krem py-2 rounded-xl font-medium hover:opacity-90 cursor-pointer">
+                <button type="submit" class="w-full bg-marun text-krem py-2.5 rounded-xl font-medium hover:opacity-90 cursor-pointer">
                     Simpan Kategori
                 </button>
             </form>
         </div>
 
-        <div class="lg:col-span-2 border border-marun rounded-2xl overflow-hidden">
-            <table class="w-full text-sm border-collapse">
-                <thead>
-                    <tr class="border-b border-marun bg-marun/[0.04] text-marun">
-                        <th class="py-3 px-4 border-r border-marun text-left font-medium">Kategori Kerusakan</th>
-                        <th class="py-3 px-4 border-r border-marun text-center font-medium">Prioritas</th>
-                        <th class="py-3 px-4 border-r border-marun text-left font-medium">Keterangan</th>
-                        <th class="py-3 px-4 text-center font-medium w-32">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-marun">
-                    @forelse($kategoriKerusakanList as $k)
-                    <tr>
-                        <td class="py-3 px-4 border-r border-marun font-medium">{{ $k['nama'] }}</td>
-                        <td class="py-3 px-4 border-r border-marun text-center">{{ $k['prioritas_default'] }}</td>
-                        <td class="py-3 px-4 border-r border-marun">{{ $k['keterangan'] ?: '-' }}</td>
-                        <td class="py-3 px-4 text-center">
-                            <div class="flex items-center justify-center gap-2">
-                                <button type="button" @click="editKategori = @js($k)"
-                                    class="border border-marun text-marun hover:bg-marun hover:text-krem text-xs px-3 py-1 rounded-full cursor-pointer">
-                                    Edit
-                                </button>
-                                <form action="{{ route('admin.kategori_kerusakan.destroy', $k['id']) }}" method="POST"
-                                    onsubmit="return confirm('Hapus kategori {{ $k['nama'] }}?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="bg-red-700 text-white text-xs px-3 py-1 rounded-full cursor-pointer">
-                                        Hapus
+        <div class="xl:col-span-8 border border-marun rounded-2xl overflow-hidden bg-krem">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-marun border-collapse">
+                    <thead>
+                        <tr class="border-b border-marun bg-marun/[0.04]">
+                            <th class="py-3 px-4 border-r border-marun text-left font-semibold whitespace-nowrap">Kategori Kerusakan</th>
+                            <th class="py-3 px-4 border-r border-marun text-center font-semibold whitespace-nowrap">Prioritas</th>
+                            <th class="py-3 px-4 border-r border-marun text-left font-semibold min-w-[200px]">Keterangan</th>
+                            <th class="py-3 px-4 text-center font-semibold whitespace-nowrap w-36">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($kategoriKerusakanList as $k)
+                        <tr class="border-b border-marun last:border-b-0 hover:bg-marun/[0.02] transition">
+                            <td class="py-3 px-4 border-r border-marun font-medium whitespace-nowrap">{{ $k['nama'] }}</td>
+                            <td class="py-3 px-4 border-r border-marun text-center whitespace-nowrap">{{ $k['prioritas_default'] }}</td>
+                            <td class="py-3 px-4 border-r border-marun">{{ $k['keterangan'] ?: '-' }}</td>
+                            <td class="py-3 px-4 text-center whitespace-nowrap">
+                                <div class="flex items-center justify-center gap-2">
+                                    <button type="button" @click="editKategori = @js($k)"
+                                        class="border border-marun text-marun hover:bg-marun hover:text-krem text-xs px-3 py-1 rounded-full cursor-pointer">
+                                        Edit
                                     </button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="4" class="py-8 text-center text-marun/70">Belum ada kategori kerusakan.</td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                                    <form action="{{ route('admin.kategori_kerusakan.destroy', $k['id']) }}" method="POST"
+                                        onsubmit="return confirm('Hapus kategori {{ $k['nama'] }}?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="bg-red-700 text-white text-xs px-3 py-1 rounded-full cursor-pointer">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="4" class="py-8 text-center text-marun/70">Belum ada kategori kerusakan.</td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
